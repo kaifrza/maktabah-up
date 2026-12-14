@@ -28,7 +28,8 @@ async function readNativeDevice() {
   if (!d) return;
   const mem = Number(d.totalMemMb) || 0, cores = Number(d.cores) || 0, sdk = Number(d.sdk) || 0;
   const lite = Boolean(d.lowRam)
-    || (mem > 0 && mem <= 3300)      // "3 GB" phones report ~2.7-3.0 GB, "4 GB" phones ~3.6+ GB
+    || (mem > 0 && mem <= 3500)      // 2-3 GB phones (e.g. Vivo Y1s) report ~1.8-3.0 GB
+    || (sdk > 0 && sdk <= 29 && mem > 0 && mem <= 4100)  // Android 10 and older with <=4 GB RAM
     || (cores > 0 && cores <= 4)
     || (sdk > 0 && sdk <= 26);       // Android 8.0 or older
   P.set(K.DEV, JSON.stringify({ lite, mem, cores, sdk, hz: Number(d.refreshHz) || 60, lowRam: Boolean(d.lowRam), v: 1 }));
@@ -90,6 +91,6 @@ export function startPerfProbe() {
 export function initPerf() {
   try {
     readNativeDevice().catch(() => {});
-    setTimeout(() => { try { startPerfProbe(); } catch {} }, 3000);   // let the first screen settle first
+    setTimeout(() => { try { startPerfProbe(); } catch {} }, 1500);   // let the first screen settle first
   } catch {}
 }

@@ -38,8 +38,76 @@ let items = [];          // its five buttons
 let shownLang = "";
 let activeIdx = -2;      // -1 = no tab highlighted (screen is not one of the five tabs)
 let tapToken = 0;
+let kbGuardInstalled = false;
+
+function isEditableEl(el) {
+  if (!el || el.nodeType !== 1) return false;
+  if (el.isContentEditable) return true;
+  const tag = el.tagName;
+  if (tag === "TEXTAREA") return !el.readOnly && !el.disabled;
+  if (tag === "INPUT") {
+    const t = (el.type || "text").toLowerCase();
+    return !el.readOnly && !el.disabled && !/^(checkbox|radio|button|submit|reset|range|file|color|image|hidden)$/.test(t);
+  }
+  return false;
+}
+
+/** Secondary web guard for soft keyboard (complements native MainActivity keyboard detection). */
+function installWebKeyboardGuard() {
+  if (kbGuardInstalled) return;
+  kbGuardInstalled = true;
+  const root = document.documentElement;
+  let baseH = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
+  let blurTimer = 0;
+
+  const update = () => {
+    const curH = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 0;
+    const editing = isEditableEl(document.activeElement);
+    if (!editing && curH > baseH) baseH = curH;
+    const shrunk = baseH > 0 && (baseH - curH) > 120;
+    if (editing && shrunk) {
+      root.classList.add("kb-open");
+    } else if (!editing && !shrunk) {
+      root.classList.remove("kb-open");
+    }
+  };
+
+  document.addEventListener("focusin", (e) => {
+    if (blurTimer) { clearTimeout(blurTimer); blurTimer = 0; }
+    if (isEditableEl(e.target)) {
+      // On Android 10 WebViews where adjustResize shrinks layout immediately before resize settles,
+      // hide the dock right away on editable focus when viewport is already compact or shrinks.
+      requestAnimationFrame(update);
+      setTimeout(update, 180);
+    }
+  }, true);
+
+  document.addEventListener("focusout", () => {
+    if (blurTimer) clearTimeout(blurTimer);
+    blurTimer = setTimeout(() => {
+      blurTimer = 0;
+      if (!isEditableEl(document.activeElement)) {
+        const curH = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 0;
+        if (!baseH || (baseH - curH) <= 120) root.classList.remove("kb-open");
+      }
+    }, 140);
+  }, true);
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", update, { passive: true });
+  }
+  window.addEventListener("resize", update, { passive: true });
+  window.addEventListener("orientationchange", () => {
+    baseH = 0;
+    setTimeout(() => {
+      baseH = Math.max(window.innerHeight || 0, (window.visualViewport && window.visualViewport.height) || 0);
+      update();
+    }, 280);
+  }, { passive: true });
+}
 
 function build() {
+  installWebKeyboardGuard();
   nav = document.createElement("nav");
   nav.className = "bottom-nav is-idle";
   nav.hidden = true;

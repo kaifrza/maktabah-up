@@ -1,0 +1,26 @@
+Maktabah v1.29 — Smooth Native Splash, Reader Scrub Handle, Multi-Window Drag Fix, Keyboard Nav Fix & Performance
+==================================================================================================================
+
+1. Native Hardware-Accelerated 60fps Splash Screen (`MuSplashView.java`, `MainActivity.java`, `js/splash.js`, `css/splash.css`):
+   - Replaced WebView boot-time splash animation inside the Android APK with a dedicated native Canvas/RenderThread splash (`MuSplashView`) that renders at a locked 60fps even while WebView initializes underneath.
+   - Features an Islamic 8-point-star geometric lattice, soft breathing ambient halo, rotating ornamental medallion ring, spring-animated app icon, bundled Amiri Urdu typography ("مکتبہ" + "MAKTABAH" + localized tagline), and a silky gradient progress ribbon.
+   - Persists theme & language preferences natively so cold launches start immediately in the user's chosen theme without flicker, eliminates double splash in APK, and recycles all splash bitmaps immediately on fade-out.
+   - GPU-optimized the HTML/CSS web fallback splash (removed mask-image repaint overhead, pure transform/opacity compositing).
+
+2. Reader Scrub Handle Ergonomics (`MuScrollHandle.java`, `MuMultiActivity.java`, `MuWebUi.java`, `reader-ui/reader-ui.css`, `reader-ui/menus.js`):
+   - Moved the scrub handle cleanly away from the screen bezel (3.5px/dp -> 11px/dp, compact 8dp) so it is comfortable to grab and no longer conflicts with Android edge-back gestures.
+   - Widened the thumb pill (5.5px/dp -> 11px/dp idle, expanding to 18px/dp when held; height 58px/dp), added subtle tactile grip lines visible even at rest, and expanded touch hit targets in both normal and multi-window readers.
+
+3. Multi-Window Divider Drag Blinking Fix (`MuPdfView.java`, `MuMultiActivity.java`):
+   - Fixed the root cause where `MuPdfView.onSizeChanged()` evicted `lowCache` on subsequent drag frames after `cache` had already been moved, causing pages to flash blank while dragging split dividers or maximizing/restoring panes.
+   - Added `setResizing(boolean)` so existing sharp/preview bitmaps stay intact and scale smoothly on the GPU during active divider drags, followed by a single clean re-render pass upon finger release.
+   - Preserved `lowCache` fallbacks during maximize/restore transitions, skipped mid-drag inset relayouts, highlighted the active divider handle, and removed per-frame `RectF` allocations in `PaneArea.onDraw()`.
+
+4. Bottom Navigation Bar Above Keyboard Fix (`MainActivity.java`, `css/dock-v121.css`, `js/components/bottom-nav.js`):
+   - Added a unified native keyboard guard in `MainActivity` combining `WindowInsetsCompat.Type.ime()` and `decorView.getWindowVisibleDisplayFrame()` (reliable on Android 10 OEM ROMs like Vivo Y1s / FunTouch OS) that toggles `html.kb-open`.
+   - Added matching CSS (`dock-v121.css`) and a secondary `visualViewport` + input focus guard (`bottom-nav.js`) so the floating bottom dock hides immediately whenever the soft keyboard opens.
+
+5. Native & Web Performance Improvements (`MuPdfView.java`, `MainActivity.java`, `css/perf.css`, `js/features/perf.js`):
+   - Eliminated per-frame `ArrayList`/`int[]` allocations in `MuPdfView.needsWork()` and throttled `ensureCapacity()`/`cancelStaleJobs()` in `onDraw()` to run only when visible page range or page width changes.
+   - Added CSS `contain: layout style` on cards/rows and `content-visibility: auto` on long book/library/search lists to skip off-screen layout and painting.
+   - Tuned WebView overscroll/caching, expanded Lite-mode GPU shadow/transition relief, and improved auto-Lite detection for Android 10 low/mid-RAM devices.

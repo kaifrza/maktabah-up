@@ -708,7 +708,7 @@ public class MuMultiActivity extends Activity {
             });
             handle.setLook(theme, accent);
             handle.setInsets(dp(4), dp(6));
-            handleLp = new FrameLayout.LayoutParams(dp(110), -1, traySide == 2 ? Gravity.LEFT : Gravity.RIGHT);
+            handleLp = new FrameLayout.LayoutParams(dp(146), -1, traySide == 2 ? Gravity.LEFT : Gravity.RIGHT);
             holder.addView(handle, handleLp);
             handle.setOnLeft(traySide == 2);
             view.setScrollListener(f -> handle.onScroll(f));
@@ -2289,12 +2289,17 @@ public class MuMultiActivity extends Activity {
         private int drag = -1;
         private final int gap = dp(10);
         private final Paint pill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF pillRect = new RectF();
 
         PaneArea(Context c) {
             super(c);
             setWillNotDraw(false);
             pill.setColor(sub);
             pill.setAlpha(150);
+        }
+
+        private void setAllPanesResizing(boolean active) {
+            for (Pane p : panes) p.view.setResizing(active);
         }
 
         void restyle() {
@@ -2371,8 +2376,8 @@ public class MuMultiActivity extends Activity {
                 v.measure(MeasureSpec.makeMeasureSpec(q.width(), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(q.height(), MeasureSpec.EXACTLY));
                 v.layout(q.left, q.top, q.right, q.bottom);
             }
-            post(MuMultiActivity.this::updatePaneInsets);
-            if (changed) post(MuMultiActivity.this::refreshLayoutIcon);
+            if (drag < 0) post(MuMultiActivity.this::updatePaneInsets);
+            if (changed && drag < 0) post(MuMultiActivity.this::refreshLayoutIcon);
         }
 
         @Override
@@ -2380,24 +2385,30 @@ public class MuMultiActivity extends Activity {
             for (int k = 0; k < 2; k++) {
                 Rect d = dv[k];
                 if (d == null) continue;
+                boolean active = (drag == k);
                 float cx = d.exactCenterX(), cy = d.exactCenterY();
-                float len = dp(38), th = dp(4);
-                RectF pr = dvVert[k] ? new RectF(cx - th / 2, cy - len / 2, cx + th / 2, cy + len / 2)
-                        : new RectF(cx - len / 2, cy - th / 2, cx + len / 2, cy + th / 2);
-                cv.drawRoundRect(pr, th, th, pill);
+                float len = dp(active ? 46 : 38), th = dp(active ? 5 : 4);
+                if (dvVert[k]) pillRect.set(cx - th / 2f, cy - len / 2f, cx + th / 2f, cy + len / 2f);
+                else pillRect.set(cx - len / 2f, cy - th / 2f, cx + len / 2f, cy + th / 2f);
+                pill.setColor(active ? accent : sub);
+                pill.setAlpha(active ? 235 : 150);
+                cv.drawRoundRect(pillRect, th, th, pill);
             }
         }
 
         @Override
         public boolean onInterceptTouchEvent(MotionEvent ev) {
             if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                int slop = dp(12);
+                int slop = dp(14);
                 for (int k = 1; k >= 0; k--) {
                     Rect d = dv[k];
                     if (d == null) continue;
                     if (ev.getX() >= d.left - (dvVert[k] ? slop : 0) && ev.getX() <= d.right + (dvVert[k] ? slop : 0)
                             && ev.getY() >= d.top - (dvVert[k] ? 0 : slop) && ev.getY() <= d.bottom + (dvVert[k] ? 0 : slop)) {
                         drag = k;
+                        setAllPanesResizing(true);
+                        quietHandles();
+                        invalidate();
                         return true;
                     }
                 }
@@ -2414,15 +2425,20 @@ public class MuMultiActivity extends Activity {
                     float v = dvVert[drag] ? (ex - gap / 2f) / Math.max(1, getWidth() - gap)
                             : (ev.getY() - gap / 2f) / Math.max(1, getHeight() - gap);
                     v = clampRatio(v);
-                    if (drag == 0) r1 = v; else r2 = v;
-                    quietHandles();
-                    requestLayout();
-                    invalidate();
+                    float prev = (drag == 0) ? r1 : r2;
+                    if (Math.abs(v - prev) > 0.0005f) {
+                        if (drag == 0) r1 = v; else r2 = v;
+                        requestLayout();
+                        invalidate();
+                    }
                     return true;
                 }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     drag = -1;
+                    setAllPanesResizing(false);
+                    post(MuMultiActivity.this::updatePaneInsets);
+                    invalidate();
                     saveAll();
                     return true;
                 default:

@@ -170,26 +170,26 @@ final class MuScrollHandle extends View {
     }
 
     // ---- geometry
-    private float thumbH() { return dp(compact ? 40 : 54); }
+    private float thumbH() { return dp(compact ? 46 : 58); }
     private float trackH() { return Math.max(1f, getHeight() - insetTop - insetBottom); }
     private float thumbCy() { float hh = thumbH(); return insetTop + hh / 2f + frac * Math.max(0f, trackH() - hh); }
-    private float thumbW() { return dp(5.5f) + grow * dp(7.5f); }
-    private float edgeGap() { return dp(3.5f); }
+    private float thumbW() { return dp(compact ? 9f : 11f) + grow * dp(compact ? 5f : 7f); }
+    private float edgeGap() { return dp(compact ? 8f : 11f); }
 
     /** Thumb rectangle in view coordinates (before the slide offset). */
     private void thumbRect(RectF o) {
-        float w = thumbW(), cy = thumbCy(), hh = thumbH() * (1f + .06f * grow);
+        float w = thumbW(), cy = thumbCy(), hh = thumbH() * (1f + .08f * grow);
         float x1 = left ? edgeGap() : getWidth() - edgeGap() - w;
         o.set(x1, cy - hh / 2f, x1 + w, cy + hh / 2f);
     }
 
     private boolean hit(float x, float y) {
         float cy = thumbCy();
-        float zone = dp(compact ? 30 : 36);
+        float zone = dp(compact ? 40 : 50);
         boolean inX = left ? x <= zone : x >= getWidth() - zone;
-        if (shown) return inX && Math.abs(y - cy) <= thumbH() / 2f + dp(14);
-        float edge = dp(20);                           // hidden: only a short stretch of the edge brings it back
-        return (left ? x <= edge : x >= getWidth() - edge) && Math.abs(y - cy) <= dp(40);
+        if (shown) return inX && Math.abs(y - cy) <= thumbH() / 2f + dp(20);
+        float edge = dp(28);                           // hidden: comfortable inset zone brings it back without fighting edge-back
+        return (left ? x <= edge : x >= getWidth() - edge) && Math.abs(y - cy) <= dp(46);
     }
 
     // ---- drawing
@@ -198,7 +198,7 @@ final class MuScrollHandle extends View {
         if (w == 0 || h == 0 || pages <= 1 || slide <= 0.01f) return;
         boolean night = theme == 2;
         int fg = night ? 0xFFE7EBF0 : 0xFF1E2329;
-        float off = (left ? -1f : 1f) * (1f - slide) * dp(14);
+        float off = (left ? -1f : 1f) * (1f - slide) * dp(26);
         c.save();
         c.translate(off, 0);
 
@@ -208,7 +208,7 @@ final class MuScrollHandle extends View {
             float cx = r.centerX();
             float top = insetTop + thumbH() / 2f, bot = h - insetBottom - thumbH() / 2f;
             fill.setStyle(Paint.Style.FILL);
-            fill.setColor(withAlpha(night ? 0xFFFFFFFF : 0xFF000000, .10f * grow));
+            fill.setColor(withAlpha(night ? 0xFFFFFFFF : 0xFF000000, .12f * grow));
             r2.set(cx - dp(1), top, cx + dp(1), bot);
             c.drawRoundRect(r2, dp(1), dp(1), fill);
             float[] ts = cb != null && dragging ? cb.ticks() : null;
@@ -216,7 +216,7 @@ final class MuScrollHandle extends View {
                 fill.setColor(withAlpha(0xFFF2B705, grow));
                 for (float t : ts) {
                     float y = top + Math.max(0f, Math.min(1f, t)) * Math.max(0f, bot - top);
-                    c.drawCircle(cx, y, dp(2.2f), fill);
+                    c.drawCircle(cx, y, dp(2.4f), fill);
                 }
             }
         }
@@ -228,23 +228,22 @@ final class MuScrollHandle extends View {
         thumbRect(r);
         float rad = r.width() / 2f;
         stroke.setStrokeWidth(dp(1.2f));
-        stroke.setColor(night ? 0x66000000 : 0x99FFFFFF);
+        stroke.setColor(night ? 0x70000000 : 0xB3FFFFFF);
         fill.setStyle(Paint.Style.FILL);
         fill.setShadowLayer(dp(5), 0, dp(1.5f), night ? 0x66000000 : 0x40000000);
-        fill.setColor(mix(night ? 0xEBE6ECE8 : 0xE61F2A25, accent, grow));
+        fill.setColor(mix(night ? 0xEFE6ECE8 : 0xEB1F2A25, accent, grow));
         c.drawRoundRect(r, rad, rad, fill);
         fill.clearShadowLayer();
         c.drawRoundRect(r, rad, rad, stroke);
 
-        // grip lines appear when held
-        if (grow > 0.35f) {
-            float a = Math.min(1f, (grow - .35f) / .65f);
-            fill.setColor(withAlpha(night ? 0xFF0E1218 : 0xFFFFFFFF, .95f * a));
-            float cx = r.centerX(), cy = r.centerY(), gw = r.width() * .46f;
-            for (int i = -1; i <= 1; i++) {
-                r2.set(cx - gw / 2f, cy + i * dp(4.5f) - dp(.8f), cx + gw / 2f, cy + i * dp(4.5f) + dp(.8f));
-                c.drawRoundRect(r2, dp(.8f), dp(.8f), fill);
-            }
+        // subtle tactile grip lines visible even at rest, crisper when held
+        float gripAlpha = 0.45f + 0.52f * grow;
+        int gripCol = night ? mix(0xFF14191F, 0xFF0E1218, grow) : 0xFFFFFFFF;
+        fill.setColor(withAlpha(gripCol, gripAlpha));
+        float cx = r.centerX(), cy = r.centerY(), gw = Math.max(dp(4.2f), r.width() * .46f);
+        for (int i = -1; i <= 1; i++) {
+            r2.set(cx - gw / 2f, cy + i * dp(4.5f) - dp(.8f), cx + gw / 2f, cy + i * dp(4.5f) + dp(.8f));
+            c.drawRoundRect(r2, dp(.8f), dp(.8f), fill);
         }
         c.restore();
     }

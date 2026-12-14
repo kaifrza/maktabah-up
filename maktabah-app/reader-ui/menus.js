@@ -171,7 +171,7 @@
   // ---------------------------------------------------------------- scroll handle (drag = fast scroll, tap = go to page)
   var hs = D.getElementById('hs'), zone = R.$('.zone', hs), rail = R.$('.rail', hs), bp = R.$('.bp', hs), bt = R.$('.bt', hs), slide = R.$('.slide', hs);
   var H = { frac: 0, shown: false, held: false, dragging: false, moved: false, pressed: false, wasShown: false, hideT: 0, suppressUntil: 0, grabDy: 0, downY: 0, lastPage: -1, sent: '', raf: 0, pend: null, ticksOn: false };
-  var THUMB = 54, ZONE_H = 82;
+  var THUMB = 58, ZONE_H = 92;
 
   function geom() {
     var ins = S.ins, hgt = window.innerHeight;
@@ -240,7 +240,7 @@
     var tg = e.target;
     if (tg !== D.body && tg !== D.documentElement && tg !== zone && !zone.contains(tg)) return;
     var W = window.innerWidth, left = S.side === 2;
-    if (left ? e.clientX > 56 : e.clientX < W - 56) return;
+    if (left ? e.clientX > 68 : e.clientX < W - 68) return;
     H.pressed = true; H.moved = false; H.wasShown = H.shown;
     H.downY = e.clientY; H.grabDy = e.clientY - thumbCy();
     try { D.documentElement.setPointerCapture(e.pointerId); } catch (x) { /* ok */ }

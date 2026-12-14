@@ -1,18 +1,25 @@
 package ak.maktabah.com;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.Window;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebSettings;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
 
 import androidx.activity.OnBackPressedCallback;
 
@@ -30,6 +37,16 @@ public class MainActivity extends BridgeActivity {
     // whether it may be used on the current screen via KRDownloaderPlugin.setPullRefresh().
     static volatile boolean ptrEnabled = false;
     static SwipeRefreshLayout ptr;
+
+    private static final String SPLASH_PREFS = "kr_splash_prefs";
+    private static final long SPLASH_MIN_MS = 920L;
+    private static final long SPLASH_MAX_MS = 5500L;
+
+    private MuSplashView splashView;
+    private boolean splashDismissed = false;
+    private boolean lastKbOpen = false;
+    private final Rect kbFrame = new Rect();
+    private ViewTreeObserver.OnGlobalLayoutListener kbLayoutListener;
 
     /** SwipeRefreshLayout that ignores mostly-horizontal drags (carousels, chips). */
     static class HLayout extends SwipeRefreshLayout {
@@ -71,9 +88,8 @@ public class MainActivity extends BridgeActivity {
                 // safety net: never spin forever
                 srl.postDelayed(() -> srl.setRefreshing(false), 20000);
             });
-            // Start with colours matching the current system theme; the web layer re-syncs on every theme change.
-            boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                    == Configuration.UI_MODE_NIGHT_YES;
+            // Start with colours matching the current theme; the web layer re-syncs on every theme change.
+            boolean night = resolveSavedDark();
             srl.setProgressBackgroundColorSchemeColor(night ? Color.parseColor("#1b2025") : Color.WHITE);
             srl.setColorSchemeColors(night ? Color.parseColor("#92cdfe") : Color.parseColor("#046492"));
             ptr = srl;
@@ -100,19 +116,150 @@ public class MainActivity extends BridgeActivity {
     static final int BG_LIGHT = Color.parseColor("#f5faff");
     static final int BG_DARK = Color.parseColor("#0f1418");
 
+    private boolean resolveSavedDark() {
+        boolean sysNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        try {
+            SharedPreferences sp = getSharedPreferences(SPLASH_PREFS, MODE_PRIVATE);
+            if (sp.contains("dark")) return sp.getBoolean("dark", sysNight);
+        } catch (Throwable ignored) { }
+        return sysNight;
+    }
+
+    private boolean resolveSavedEnglish() {
+        try {
+            return getSharedPreferences(SPLASH_PREFS, MODE_PRIVATE).getBoolean("en", false);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private final class SplashBridge {
+        @JavascriptInterface
+        public void sync(final boolean dark, final boolean english) {
+            try {
+                getSharedPreferences(SPLASH_PREFS, MODE_PRIVATE)
+                        .edit().putBoolean("dark", dark).putBoolean("en", english).apply();
+            } catch (Throwable ignored) { }
+            runOnUiThread(() -> {
+                if (splashView != null && !splashDismissed) {
+                    splashView.updatePrefs(dark, english);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void hide() {
+            runOnUiThread(() -> {
+                if (splashDismissed || splashView == null) return;
+                long wait = Math.max(0L, SPLASH_MIN_MS - splashView.elapsedSinceStart());
+                if (wait <= 16L) dismissSplash();
+                else splashView.postDelayed(MainActivity.this::dismissSplash, wait);
+            });
+        }
+    }
+
+    @SuppressLint("AddJavascriptInterface")
+    private void installNativeSplash(boolean night) {
+        try {
+            ViewGroup root = findViewById(android.R.id.content);
+            if (root == null) return;
+            splashView = new MuSplashView(this, night, resolveSavedEnglish());
+            root.addView(splashView, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            splashView.bringToFront();
+            splashView.postDelayed(this::dismissSplash, SPLASH_MAX_MS);
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().addJavascriptInterface(new SplashBridge(), "KRSplash");
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    private void dismissSplash() {
+        if (splashDismissed) return;
+        splashDismissed = true;
+        if (splashView != null) {
+            splashView.dismiss();
+            splashView = null;
+        }
+    }
+
+    private void tuneWebView() {
+        try {
+            if (getBridge() == null || getBridge().getWebView() == null) return;
+            WebView wv = getBridge().getWebView();
+            wv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            wv.setVerticalScrollBarEnabled(false);
+            wv.setHorizontalScrollBarEnabled(false);
+            WebSettings s = wv.getSettings();
+            s.setCacheMode(WebSettings.LOAD_DEFAULT);
+            s.setDomStorageEnabled(true);
+            s.setDatabaseEnabled(true);
+        } catch (Throwable ignored) { }
+    }
+
+    /**
+     * Reliably detects soft-keyboard visibility on Android 10 (Vivo FunTouch OS, etc.) through Android 15
+     * using both WindowInsetsCompat IME and decorView visible-frame measurement, toggling html.kb-open
+     * so the floating bottom navigation dock never rises on top of the keyboard.
+     */
+    private void pushKeyboardState(boolean open) {
+        if (open == lastKbOpen) return;
+        lastKbOpen = open;
+        try {
+            final WebView wv = (getBridge() != null) ? getBridge().getWebView() : null;
+            if (wv != null) {
+                wv.evaluateJavascript(
+                        "document.documentElement.classList.toggle('kb-open'," + open + ");",
+                        null);
+            }
+        } catch (Throwable ignored) { }
+    }
+
+    private boolean isKeyboardOpen(View decor, WindowInsetsCompat wi, int thresholdPx) {
+        try {
+            if (wi != null && (wi.isVisible(WindowInsetsCompat.Type.ime())
+                    || wi.getInsets(WindowInsetsCompat.Type.ime()).bottom > thresholdPx)) {
+                return true;
+            }
+            int rootH = decor.getHeight();
+            if (rootH > 0) {
+                decor.getWindowVisibleDisplayFrame(kbFrame);
+                if (rootH - kbFrame.bottom > thresholdPx) return true;
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
+    private void installKeyboardGuard() {
+        try {
+            final View decor = getWindow().getDecorView();
+            final int thresholdPx = Math.round(120f * getResources().getDisplayMetrics().density);
+            kbLayoutListener = () -> {
+                try {
+                    WindowInsetsCompat wi = ViewCompat.getRootWindowInsets(decor);
+                    pushKeyboardState(isKeyboardOpen(decor, wi, thresholdPx));
+                } catch (Throwable ignored) { }
+            };
+            decor.getViewTreeObserver().addOnGlobalLayoutListener(kbLayoutListener);
+        } catch (Throwable ignored) { }
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(KRDownloaderPlugin.class);
         super.onCreate(savedInstanceState);
         // Paint the window / status bar / nav bar with the app background right away so no
         // white strip is ever visible. The web layer re-syncs this when the theme changes.
-        boolean night = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
-                == Configuration.UI_MODE_NIGHT_YES;
+        boolean night = resolveSavedDark();
         applySystemBars(this, night ? BG_DARK : BG_LIGHT, !night);
         webCutout(getWindow());
+        tuneWebView();
         installCutoutGuard();
         landscapeBars(this);
         installNativePullRefresh();
+        installNativeSplash(night);
+        installKeyboardGuard();
         // Hardware/gesture Back: let the web layer decide (close dialog, previous screen,
         // double-press to exit). Registered after super.onCreate so it runs before Capacitor's.
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -132,6 +279,22 @@ public class MainActivity extends BridgeActivity {
         if (savedInstanceState == null) {
             KRDownloaderPlugin.setPendingIntent(this, getIntent());
         }
+    }
+
+    @Override
+    public void onDestroy() {
+        try {
+            if (kbLayoutListener != null && getWindow() != null) {
+                getWindow().getDecorView().getViewTreeObserver().removeOnGlobalLayoutListener(kbLayoutListener);
+                kbLayoutListener = null;
+            }
+        } catch (Throwable ignored) { }
+        try {
+            if (getBridge() != null && getBridge().getWebView() != null) {
+                getBridge().getWebView().removeJavascriptInterface("KRSplash");
+            }
+        } catch (Throwable ignored) { }
+        super.onDestroy();
     }
 
     @Override
@@ -186,13 +349,22 @@ public class MainActivity extends BridgeActivity {
     /**
      * Side cutout (landscape camera hole): pad the content area by the cutout width and paint the strip
      * black, then hide that cutout from the WebView so env(safe-area-inset-*) is not applied twice.
-     * Does nothing when there is no side cutout (portrait, no notch).
+     * Also keeps MuSplashView bottom inset and IME keyboard state synced.
      */
     private void installCutoutGuard() {
         try {
             final View content = findViewById(android.R.id.content);
             if (content == null) return;
+            final int kbThresholdPx = Math.round(120f * getResources().getDisplayMetrics().density);
             ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+                if (splashView != null && !splashDismissed) {
+                    Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+                    splashView.setBottomInset(nav.bottom);
+                }
+                try {
+                    pushKeyboardState(isKeyboardOpen(getWindow().getDecorView(), insets, kbThresholdPx));
+                } catch (Throwable ignored) { }
+
                 Insets cut = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
                 int l = Math.max(0, cut.left);
                 int r = Math.max(0, cut.right);
@@ -251,6 +423,12 @@ public class MainActivity extends BridgeActivity {
             if (c != null) {
                 c.setAppearanceLightStatusBars(lightBackground);
                 c.setAppearanceLightNavigationBars(lightBackground);
+            }
+            if (activity instanceof MainActivity) {
+                try {
+                    activity.getSharedPreferences(SPLASH_PREFS, MODE_PRIVATE)
+                            .edit().putBoolean("dark", !lightBackground).apply();
+                } catch (Throwable ignored) { }
             }
             if (activity instanceof BridgeActivity) {
                 BridgeActivity b = (BridgeActivity) activity;

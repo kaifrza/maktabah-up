@@ -81,7 +81,7 @@ function createDownloadError(message, code, retryable = true){
 // user never leaves the app. Plain browsers/SPCK never have window.Capacitor, so
 // they keep using the original fetch/blob flow untouched.
 // ---------------------------------------------------------------------------
-export const BUILD_TAG = "v1.28";
+export const BUILD_TAG = "v1.29";
 
 // A plain-JS app (no bundler) does NOT get Capacitor.registerPlugin, because that
 // lives in @capacitor/core. The native bridge that Android injects always provides

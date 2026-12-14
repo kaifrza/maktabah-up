@@ -56,6 +56,33 @@
   .book-detail-page .detail-cover { width: min(30vw, 160px); }
 }
 
+/* ---- universal rendering performance (all devices) ---- */
+.book-card, .file-card, .file-row, .sr-item, .home-row, .home-lead, .mo-row {
+  contain: layout style;
+}
+.books-grid > .book-card,
+.file-grid > .file-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 230px;
+}
+.sr-list > .sr-item,
+.file-list > .file-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 76px;
+}
+
+/* ---- lite mode extra GPU relief ---- */
+.perf-lite .cc-art { box-shadow: none !important; transition: none !important; }
+.perf-lite .book-card, .perf-lite .file-card, .perf-lite .file-row { transition: none !important; }
+.perf-lite .bottom-nav,
+.perf-lite .topbar:not(.topbar-reader),
+.perf-lite .fav-top,
+.perf-lite .detail-top.dl-top,
+.perf-lite .detail-top.is-scrolled {
+  box-shadow: 0 2px 10px -2px rgba(0, 0, 0, .16) !important;
+}
+.perf-lite .bottom-nav.is-entering { animation: none !important; }
+
 /* More > Performance setting */
 .mo-ico.is-green { --c1: #4fc08d; --c2: #1e8a5e; }
 #perfValue { white-space: normal; line-height: 1.5; }

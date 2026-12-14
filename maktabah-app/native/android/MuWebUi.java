@@ -218,7 +218,7 @@ final class MuWebUi extends WebView {
         float w = getWidth() / density, h = getHeight() / density;
         float track = Math.max(1f, h - hsTop - hsBottom);
         float cy = hsTop + hsThumb / 2f + Math.max(0f, Math.min(1f, frac)) * Math.max(0f, track - hsThumb);
-        float edge = hsShown ? 36f : 20f, reach = hsShown ? hsThumb / 2f + 14f : 40f;
+        float edge = hsShown ? 56f : 30f, reach = hsShown ? hsThumb / 2f + 22f : 48f;
         boolean inX = hsLeft ? x <= hsIns + edge : x >= w - hsIns - edge;
         return inX && Math.abs(y - cy) <= reach;
     }

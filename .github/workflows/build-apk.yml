@@ -155,7 +155,7 @@ jobs:
           test -f _apk_build/www/native/android/MainActivity.java
           test -f _apk_build/www/native/android/open-with-filter.xml
           test -f _apk_build/www/js/features/library-screen.js
-          for f in MuReaderActivity MuPdfView MuAnnot MuAnnotStore MuInk MuSnap MuDock MuEraser MuWebUi; do
+          for f in MuReaderActivity MuPdfView MuAnnot MuAnnotStore MuInk MuSnap MuDock MuEraser MuWebUi MuSplashView; do
             test -f _apk_build/www/native/android/$f.java || { echo "::error::$f.java missing - the native reader is required"; exit 1; }
           done
           for f in index.html core.js card.js sheets.js menus.js strings.js reader-ui.css; do

@@ -25,3 +25,17 @@ html[lang="ur"] .nav-label { line-height: 1.5; }
   .nav-ind::before { top: 6px; }
 }
 @media (max-width: 340px) { .nav-ico { width: 21px; height: 21px; } }
+
+/* Soft keyboard open (toggled natively by MainActivity + web fallback):
+   hide the floating dock & bottom scrim immediately so it never sits above the keyboard on Android 10 WebViews. */
+html.kb-open .bottom-nav {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transform: translate3d(0, 140%, 0) !important;
+  transition: none !important;
+}
+html.kb-open.has-dock::after {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
