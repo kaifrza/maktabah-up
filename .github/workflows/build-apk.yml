@@ -53,77 +53,13 @@ jobs:
           echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
           echo "Building $APP_VERSION: $(grep BUILD_TYPE "$GITHUB_ENV")"
 
-      - name: Save versioned backup zip
+      - name: Verify versioned backup zip (read-only, no git push)
         run: |
-          python3 - <<'PY'
-          import os, hashlib, tempfile, shutil, zipfile
-          from pathlib import Path
-
-          src = Path("maktabah-app")
-          if not (src / "index.html").is_file():
-              print("::warning::maktabah-app/index.html not found - skipping versioned backup zip.")
-              raise SystemExit(0)
-
-          ver = os.environ.get("APP_VERSION", "v1.0").strip() or "v1.0"
-          backups_dir = Path("backups")
-          backups_dir.mkdir(parents=True, exist_ok=True)
-          out_zip = backups_dir / f"maktabah-{ver}.zip"
-
-          skip_dirs = {".git", "__MACOSX", "node_modules"}
-          skip_files = {".DS_Store", "Thumbs.db"}
-
-          files = []
-          for root, dirs, fnames in os.walk(src):
-              dirs[:] = sorted(d for d in dirs if d not in skip_dirs)
-              for fn in sorted(fnames):
-                  if fn in skip_files:
-                      continue
-                  p = Path(root) / fn
-                  if p.is_file():
-                      files.append(p)
-
-          with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tf:
-              tmp_path = Path(tf.name)
-
-          try:
-              with zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
-                  for p in files:
-                      rel = p.relative_to(src).as_posix()
-                      zi = zipfile.ZipInfo(rel, date_time=(2025, 1, 1, 0, 0, 0))
-                      zi.compress_type = zipfile.ZIP_DEFLATED
-                      zi.external_attr = (p.stat().st_mode & 0xFFFF) << 16
-                      zf.writestr(zi, p.read_bytes())
-
-              def sha256(path):
-                  h = hashlib.sha256()
-                  with open(path, "rb") as f:
-                      for chunk in iter(lambda: f.read(65536), b""):
-                          h.update(chunk)
-                  return h.hexdigest()
-
-              changed = not out_zip.is_file() or sha256(out_zip) != sha256(tmp_path)
-              if changed:
-                  shutil.move(str(tmp_path), str(out_zip))
-                  print(f"Updated backup archive: {out_zip} ({out_zip.stat().st_size} bytes, {len(files)} files)")
-              else:
-                  tmp_path.unlink(missing_ok=True)
-                  print(f"Backup archive already up to date: {out_zip}")
-          finally:
-              if tmp_path.exists():
-                  tmp_path.unlink(missing_ok=True)
-          PY
           BACKUP_FILE="backups/maktabah-${APP_VERSION}.zip"
           if [ -f "$BACKUP_FILE" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -f "$BACKUP_FILE"
-            if ! git diff --cached --quiet; then
-              git commit -m "Backup Maktabah ${APP_VERSION} zip [skip ci]"
-              git pull --rebase --autostash origin "$GITHUB_REF_NAME" || true
-              git push origin "HEAD:$GITHUB_REF_NAME" || echo "::warning::Could not push backup zip (build continues)."
-            else
-              echo "No backup zip changes to commit."
-            fi
+            echo "Found versioned backup archive in repo: $BACKUP_FILE ($(du -h "$BACKUP_FILE" | cut -f1))"
+          else
+            echo "::notice::No repo backup at $BACKUP_FILE (skipped git push to keep branch clean)."
           fi
 
       - name: Prepare isolated build workspace
@@ -289,15 +225,21 @@ jobs:
           PY
           grep -n "swiperefreshlayout" android/app/build.gradle
 
+      - name: Cache MuPDF AAR
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/mupdf-fitz
+          key: mupdf-fitz-1.24
+
       - name: MuPDF native reader (dependency + activity)
         working-directory: _apk_build
         run: |
-          mkdir -p android/app/libs
-          REPO_AAR=$(ls "$GITHUB_WORKSPACE"/vendor-libs/fitz-*.aar "$GITHUB_WORKSPACE"/vendor-libs/fitz-*.zip 2>/dev/null | sort -V | tail -n 1 || true)
+          mkdir -p android/app/libs "$HOME/.cache/mupdf-fitz"
+          REPO_AAR=$(ls "$GITHUB_WORKSPACE"/vendor-libs/fitz-*.aar "$GITHUB_WORKSPACE"/vendor-libs/fitz-*.zip "$HOME/.cache/mupdf-fitz"/fitz-*.aar 2>/dev/null | sort -V | tail -n 1 || true)
           if [ -n "$REPO_AAR" ] && unzip -tq "$REPO_AAR" >/dev/null 2>&1; then
             VER=$(basename "$REPO_AAR" | sed -E 's/^fitz-//; s/\.(aar|zip)$//')
             cp "$REPO_AAR" "android/app/libs/fitz-$VER.aar"
-            echo "Using the MuPDF AAR saved in the repo: $REPO_AAR"
+            echo "Using cached MuPDF AAR: $REPO_AAR"
           else
             META=$(curl -fsSL --retry 2 --retry-delay 3 --retry-all-errors --connect-timeout 20 --max-time 40 https://maven.ghostscript.com/com/artifex/mupdf/fitz/maven-metadata.xml || true)
             VER=$(echo "$META" | grep -o '<version>1\.24\.[0-9]*</version>' | sed 's/<[^>]*>//g' | sort -V | tail -1)
@@ -311,17 +253,10 @@ jobs:
               rm -f "$AAR"; echo "MuPDF download attempt $i failed"; sleep 10
             done
             if [ ! -f "$AAR" ]; then
-              echo "::error::maven.ghostscript.com is not reachable and no MuPDF AAR is saved in the repo. Open https://maven.ghostscript.com/com/artifex/mupdf/fitz/ in a browser, download fitz-<version>.aar, and upload it to the repo as vendor-libs/fitz-<version>.aar (or just re-run later when the server is back)."
+              echo "::error::maven.ghostscript.com is not reachable and no MuPDF AAR is cached. Re-run later or add vendor-libs/fitz-<version>.aar."
               exit 1
             fi
-            mkdir -p "$GITHUB_WORKSPACE/vendor-libs"
-            cp "$AAR" "$GITHUB_WORKSPACE/vendor-libs/fitz-$VER.aar"
-            git -C "$GITHUB_WORKSPACE" config user.name "github-actions[bot]"
-            git -C "$GITHUB_WORKSPACE" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git -C "$GITHUB_WORKSPACE" add -f "vendor-libs/fitz-$VER.aar"
-            git -C "$GITHUB_WORKSPACE" commit -m "Save MuPDF fitz $VER AAR (offline build) [skip ci]" || true
-            git -C "$GITHUB_WORKSPACE" pull --rebase --autostash origin "$GITHUB_REF_NAME" || true
-            git -C "$GITHUB_WORKSPACE" push origin "HEAD:$GITHUB_REF_NAME" || echo "::warning::Could not save the MuPDF AAR to the repo (the build continues)."
+            cp "$AAR" "$HOME/.cache/mupdf-fitz/fitz-$VER.aar"
           fi
           echo "$VER" > mupdf-version.txt
           python3 - <<'PY'
