@@ -1,4 +1,4 @@
-// Pure Library domain helpers (zero DOM dependencies — safe to unit-test in Node).
+// Pure Library domain helpers (zero DOM dependencies — unit-tested in Node).
 
 export const SRC_ORDER = Object.freeze(["maktabah", "whatsapp", "documents", "download", "telegram", "other"]);
 export const VIEW_MODES = Object.freeze(["editorial", "grid", "list"]);
@@ -52,67 +52,32 @@ export function itemProgressKey(item) {
 export function progressInfo(item, progressMap = {}) {
   const key = itemProgressKey(item);
   const p = key ? progressMap?.[key] : null;
-  if (!p || typeof p !== "object") return { started: false, page: 0, total: Number(item?.pages) || 0, pct: 0, updatedAt: 0 };
+  if (!p || typeof p !== "object") return { started: false, done: false, page: 0, total: Number(item?.pages) || 0, pct: 0, updatedAt: 0 };
   const page = Math.max(0, Number(p.page) || 0);
   const total = Math.max(0, Number(p.totalPages) || Number(item?.pages) || 0);
   let rawPct = total > 0 && page > 0 ? (page / total) * 100 : (Number(p.percent) || 0);
-  if (!(rawPct > 0)) return { started: false, page, total, pct: 0, updatedAt: Date.parse(p.updatedAt || "") || 0 };
+  if (!(rawPct > 0)) return { started: false, done: false, page, total, pct: 0, updatedAt: Date.parse(p.updatedAt || "") || 0 };
   const pct = Math.min(100, rawPct < 3 ? 3 : rawPct);
   const updatedAt = Date.parse(p.updatedAt || "") || 0;
-  return { started: true, page, total, pct, updatedAt };
+  return { started: true, done: pct >= 98, page, total, pct, updatedAt };
 }
 
-/** Builds folder card descriptors when at least 2 distinct sources exist. */
-export function buildFolders(items) {
+/** Builds compact source chip descriptors when at least 2 distinct sources exist. */
+export function buildSources(items) {
   const counts = {};
-  const sizes = {};
-  const samples = {};
   for (const x of (items || [])) {
     const s = x.src || "other";
     counts[s] = (counts[s] || 0) + 1;
-    sizes[s] = (sizes[s] || 0) + (Number(x.size) || 0);
-    if (!samples[s]) samples[s] = [];
-    if (samples[s].length < 3) samples[s].push(x);
   }
   const present = SRC_ORDER.filter(k => counts[k] > 0);
   if (present.length < 2) return [];
-  const allSize = totalBytes(items);
   return [
-    { key: "all", count: items.length, bytes: allSize, icon: sourceIcon("all"), samples: items.slice(0, 3) },
-    ...present.map(k => ({ key: k, count: counts[k], bytes: sizes[k] || 0, icon: sourceIcon(k), samples: samples[k] || [] }))
+    { key: "all", count: items.length, icon: sourceIcon("all") },
+    ...present.map(k => ({ key: k, count: counts[k], icon: sourceIcon(k) }))
   ];
 }
 
-/** Picks the best "Continue Reading" hero book (most recently read, non-missing, started offline item). */
-export function pickSpotlight(items, progressMap = {}, history = [], missingIds = new Set()) {
-  const histRank = new Map();
-  (history || []).forEach((id, idx) => { if (!histRank.has(id)) histRank.set(id, idx); });
-
-  let best = null;
-  let bestScore = -1;
-  let bestHist = Infinity;
-
-  for (const x of (items || [])) {
-    if (x.kind === "kr" && missingIds?.has(x.id)) continue;
-    const key = itemProgressKey(x);
-    const pr = progressInfo(x, progressMap);
-    if (!pr.started) continue;
-    const hr = histRank.has(key) ? histRank.get(key) : Infinity;
-    const score = pr.updatedAt || 1;
-    const better =
-      score > bestScore ||
-      (score === bestScore && hr < bestHist) ||
-      (score === bestScore && hr === bestHist && (x.date || 0) > (best?.item?.date || 0));
-    if (better) {
-      best = { item: x, progress: pr };
-      bestScore = score;
-      bestHist = hr;
-    }
-  }
-  return best;
-}
-
-/** Filters items by source folder and search query, then sorts by recent / date / name / size. */
+/** Filters items by source chip and search query, then sorts by recent / date / name / size. */
 export function filterAndSort(items, { src = "all", query = "", sort = "date", progressMap = {}, history = [] } = {}) {
   const q = String(query || "").trim().toLowerCase();
   const histRank = new Map();

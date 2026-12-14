@@ -1,4 +1,4 @@
-// Library screen (v1.34 — Maktabah Reading Desk + Smart Folder Cabinet).
+// Library screen (v1.34 — Flagship Cohesive Personal Library).
 // Books downloaded from this app + every PDF found on the phone.
 // Files are read straight from storage; nothing is copied into app storage.
 import { getDownloads, getDownloadRecord, removeDownloadRecord } from "./downloads-store.js";
@@ -20,8 +20,7 @@ import {
   formatBytes,
   totalBytes,
   progressInfo,
-  buildFolders,
-  pickSpotlight,
+  buildSources,
   filterAndSort
 } from "./library-model.js";
 
@@ -128,12 +127,10 @@ export function renderLibrary(d) {
   const T = ur ? {
     title: "لائبریری", clear: "صاف کریں", close: "بند کریں", search: "آف لائن کتابیں تلاش کریں…",
     sortDate: "تازہ ترین", sortRecent: "حال ہی میں پڑھی گئی", sortName: "نام", sortSize: "سائز", sortBy: "ترتیب",
-    viewEditorial: "2 کالم منظر", viewGrid: "مختصر گرڈ", viewList: "تفصیلی فہرست", viewSwitch: "منظر بدلیں",
-    filterBy: "فولڈرز", foldersHeading: "فولڈرز", showAll: "سب دکھائیں",
-    continueReading: "ابھی پڑھ رہے ہیں", resumeBtn: "جاری رکھیں",
+    viewEditorial: "2 کالم", viewGrid: "گرڈ", viewList: "فہرست", viewSwitch: "منظر بدلیں",
+    filterBy: "ذریعہ",
     pageOf: (p, tot) => tot ? `صفحہ ${p} / ${tot}` : `صفحہ ${p}`,
     pctRead: n => `${n}% پڑھا گیا`,
-    folderCount: (n, isKr) => isKr ? `${n} کتب` : `${n} PDF`,
     src: { all: "سب", maktabah: "مکتبہ", whatsapp: "واٹس ایپ", documents: "دستاویزات", download: "ڈاؤنلوڈ", telegram: "ٹیلیگرام", other: "دیگر" },
     pages: n => `${n} صفحات`, found: n => `${n} کتب`, scanning: "PDF فائلیں تلاش کی جا رہی ہیں…",
     scanFailed: "تلاش مکمل نہیں ہو سکی۔", rescan: "دوبارہ تلاش کریں", more: "مزید دکھائیں", androidOnly: "فون کی PDF اسکیننگ اینڈرائیڈ ایپ میں کام کرتی ہے۔",
@@ -142,7 +139,7 @@ export function renderLibrary(d) {
     krEmptyT: "ابھی کوئی کتاب نہیں", krEmpty: "کسی بھی کتاب کا ڈاؤنلوڈ بٹن دبائیں، وہ یہاں آف لائن مل جائے گی۔", browse: "کتابیں دیکھیں",
     devEmptyT: "کوئی PDF نہیں ملی", devEmpty: "فون میں PDF فائلیں نہیں ملیں۔",
     scanNeverT: "فون کی PDF فائلیں", scanNever: "ابھی تلاش نہیں ہوئیں۔", scanNow: "ابھی تلاش کریں",
-    noMatchT: "کوئی نتیجہ نہیں ملا", noMatch: "کوئی اور لفظ یا فولڈر آزما کر دیکھیں۔", clearAll: "فلٹر ہٹائیں",
+    noMatchT: "کوئی نتیجہ نہیں ملا", noMatch: "کوئی اور لفظ یا ذریعہ آزما کر دیکھیں۔", clearAll: "فلٹر ہٹائیں",
     missing: "فائل نہیں ملی", del: "حذف کریں", delPhone: "فون سے حذف کریں", delTitle: "فائل حذف کریں؟",
     delMsg: "یہ کتاب آپ کے فون کے ڈاؤنلوڈز فولڈر سے بھی حذف ہو جائے گی۔", deleted: "کتاب حذف ہوگئی۔",
     again: "دوبارہ ڈاؤنلوڈ کریں", againMsg: "یہ فائل فون میں موجود نہیں۔ کیا دوبارہ ڈاؤنلوڈ کریں؟",
@@ -152,12 +149,10 @@ export function renderLibrary(d) {
   } : {
     title: "Library", clear: "Clear", close: "Close", search: "Search your offline books…",
     sortDate: "Newest", sortRecent: "Recently Read", sortName: "Name", sortSize: "Size", sortBy: "Sort by",
-    viewEditorial: "2-column showcase", viewGrid: "Compact grid", viewList: "Scholarly list", viewSwitch: "Switch view",
-    filterBy: "Folders", foldersHeading: "Folders", showAll: "Show all",
-    continueReading: "Continue Reading", resumeBtn: "Resume",
+    viewEditorial: "2-column view", viewGrid: "Grid view", viewList: "List view", viewSwitch: "Switch view",
+    filterBy: "Source",
     pageOf: (p, tot) => tot ? `Page ${p} of ${tot}` : `Page ${p}`,
     pctRead: n => `${n}% read`,
-    folderCount: (n, isKr) => isKr ? (n === 1 ? "1 book" : `${n} books`) : (n === 1 ? "1 PDF" : `${n} PDFs`),
     src: { all: "All", maktabah: "Maktabah", whatsapp: "WhatsApp", documents: "Documents", download: "Downloads", telegram: "Telegram", other: "Other" },
     pages: n => n === 1 ? "1 page" : `${n} pages`, found: n => n === 1 ? "1 book" : `${n} books`, scanning: "Looking for PDFs…",
     scanFailed: "The scan could not finish.", rescan: "Scan again", more: "Show more", androidOnly: "Phone PDF scanning works in the Android app.",
@@ -166,7 +161,7 @@ export function renderLibrary(d) {
     krEmptyT: "No books yet", krEmpty: "Tap Download on any book and it will be here to read offline.", browse: "Browse books",
     devEmptyT: "No PDFs found", devEmpty: "There are no PDF files on this phone.",
     scanNeverT: "PDFs on this phone", scanNever: "Not scanned yet.", scanNow: "Scan now",
-    noMatchT: "No results found", noMatch: "Try another word or folder.", clearAll: "Clear filters",
+    noMatchT: "No results found", noMatch: "Try another word or source.", clearAll: "Clear filters",
     missing: "File not found", del: "Delete", delPhone: "Delete from phone", delTitle: "Delete this file?",
     delMsg: "The book will also be removed from your phone's Downloads folder.", deleted: "Book deleted.",
     again: "Download again", againMsg: "This file is no longer on your phone. Download it again?",
@@ -189,7 +184,6 @@ export function renderLibrary(d) {
     files: cachedFiles(),
     missing: new Set(),
     shown: [],
-    spotlightItem: null,
     destroyed: false
   };
   const sortLabel = { date: T.sortDate, recent: T.sortRecent, name: T.sortName, size: T.sortSize };
@@ -207,15 +201,8 @@ export function renderLibrary(d) {
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
       </button>
     </form>
-    <section class="lb-desk-wrap" id="lbDesk" hidden></section>
-    <section class="lb-folders-wrap" id="lbFoldersWrap" hidden>
-      <div class="lb-folders-head">
-        <h2 class="lb-folders-title">${T.foldersHeading}</h2>
-        <button type="button" class="lb-folders-reset" id="lbFolderReset" hidden>${T.showAll}</button>
-      </div>
-      <div class="lb-folders" id="lbFolders" role="radiogroup" aria-label="${T.filterBy}"></div>
-    </section>
     <div class="lb-sticky" id="lbSticky">
+      <div class="lb-chips" id="lbChips" role="radiogroup" aria-label="${T.filterBy}" hidden></div>
       <div class="lb-bar">
         <p class="lb-status" id="lbStatus" role="status"></p>
         <div class="lb-controls">
@@ -242,10 +229,7 @@ export function renderLibrary(d) {
   const headEl = page.previousElementSibling;
   const $ = s => page.querySelector(s) || headEl?.querySelector(s);
   const accessBox = $("#lbAccess");
-  const deskBox = $("#lbDesk");
-  const foldersWrap = $("#lbFoldersWrap");
-  const foldersBox = $("#lbFolders");
-  const folderResetBtn = $("#lbFolderReset");
+  const chipsBox = $("#lbChips");
   const listBox = $("#lbList");
   const statusEl = $("#lbStatus");
   const viewsEl = $("#lbViews");
@@ -259,7 +243,7 @@ export function renderLibrary(d) {
     remembered.src = state.src;
   };
 
-  // Downloads header button badge
+  // Downloads header badge
   function paintDl() {
     if (state.destroyed) return;
     const n = downloadManager.getActiveJobs().filter(j => ["preparing", "downloading", "completing", "paused", "cancelling"].includes(j.state)).length;
@@ -375,6 +359,28 @@ export function renderLibrary(d) {
     statusEl.innerHTML = `<span>${escapeHTML(T.found(count) + sizePart)}</span>`;
   }
 
+  // Sleek source filter chips with micro-icon + live count (shown only when 2+ sources exist)
+  function paintChips(pool) {
+    const chips = buildSources(pool);
+    const keys = chips.map(c => c.key);
+    if (keys.length && !keys.includes(state.src)) {
+      state.src = "all";
+      remember();
+    }
+    if (!chips.length) {
+      if (state.src !== "all") { state.src = "all"; remember(); }
+      chipsBox.hidden = true;
+      chipsBox.innerHTML = "";
+      return;
+    }
+    chipsBox.hidden = false;
+    chipsBox.innerHTML = chips.map(c => {
+      const on = c.key === state.src;
+      const ico = c.key === "all" ? "" : `<span class="lb-chip-ico" aria-hidden="true">${icon(c.icon)}</span>`;
+      return `<button type="button" class="lb-chip${on ? " active" : ""}" role="radio" aria-checked="${on}" data-src="${c.key}">${ico}<span class="lb-chip-txt">${escapeHTML(T.src[c.key] || c.key)}</span><span class="lb-chip-num">${c.count}</span></button>`;
+    }).join("");
+  }
+
   const observer = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
     entries.forEach(entry => {
       if (!entry.isIntersecting) return;
@@ -403,97 +409,20 @@ export function renderLibrary(d) {
     ? `data-did="${escapeHTML(String(x.rec.downloadId))}" data-key="${escapeHTML(x.pagesKey)}"`
     : "";
 
-  // Continue Reading Spotlight Card (Option 1 hero)
-  function paintSpotlight(pool, progressMap, history) {
-    if (state.query || state.src !== "all") {
-      state.spotlightItem = null;
-      deskBox.hidden = true;
-      deskBox.innerHTML = "";
-      return;
-    }
-    const spot = pickSpotlight(pool, progressMap, history, state.missing);
-    if (!spot) {
-      state.spotlightItem = null;
-      deskBox.hidden = true;
-      deskBox.innerHTML = "";
-      return;
-    }
-    const { item: x, progress: pr } = spot;
-    state.spotlightItem = x;
+  // Home-matched in-cover reading progress bar (sleek bottom scrim + antique-gold bar inside cover)
+  function coverProgress(pr, showPct) {
+    if (!pr.started) return "";
     const pct = Math.round(pr.pct);
-    const title = escapeHTML(x.title);
-    const sub = x.author ? escapeHTML(x.author) : escapeHTML(T.src[x.src] || "");
-    const pageLine = pr.page > 0 ? T.pageOf(pr.page, pr.total) : T.pctRead(pct);
-    const cover = x.kind === "kr"
-      ? `<span class="cover is-mini lb-desk-cover file-thumb" ${krThumb(x)}>${typesetCover(x.title, x.author, x.id)}${x.cover ? coverMarkup(escapeHTML(x.cover)) : ""}</span>`
-      : `<span class="cover is-mini lb-desk-cover file-thumb is-pdf" data-path="${escapeHTML(x.path)}" data-size="${Number(x.size) || 0}" data-mod="${Number(x.date) || 0}">${icon("pdf", "file-glyph")}<b class="file-ext">PDF</b></span>`;
-
-    deskBox.hidden = false;
-    deskBox.innerHTML = `
-      <article class="lb-desk" data-desk-open="1">
-        <div class="lb-desk-body">
-          ${cover}
-          <div class="lb-desk-info">
-            <div class="lb-desk-kicker">
-              <span>${T.continueReading}</span>
-              <span class="lb-desk-pct">${ltr(pct + "%")}</span>
-            </div>
-            <strong class="lb-desk-title">${title}</strong>
-            ${sub ? `<span class="lb-desk-sub">${sub}</span>` : ""}
-            <span class="lb-desk-meta">${escapeHTML(pageLine)}</span>
-            <span class="lb-desk-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHTML(T.pctRead(pct))}"><i style="width:${pr.pct.toFixed(1)}%"></i></span>
-            <div class="lb-desk-actions">
-              <button type="button" class="lb-desk-cta" id="lbDeskResume">${T.resumeBtn}${icon("arrow")}</button>
-              ${x.kind === "kr" ? `<button type="button" class="lb-desk-more" data-more="${escapeHTML(x.id)}" aria-label="${T.moreFor}" title="${T.moreFor}">${icon("more")}</button>` : ""}
-            </div>
-          </div>
-        </div>
-      </article>`;
-    deskBox.querySelectorAll(".file-thumb:not(.is-pdf)").forEach(wireCover);
-    if (observer) deskBox.querySelectorAll(".is-pdf, .file-thumb[data-did]").forEach(el => observer.observe(el));
+    const label = escapeHTML(T.pctRead(pct));
+    return `<span class="lb-cov-prog${pr.done ? " is-done" : ""}" role="img" aria-label="${label}" title="${label}">
+      ${showPct ? `<span class="lb-cov-pct">${ltr(pct + "%")}</span>` : ""}
+      <span class="lb-cov-track"><i style="width:${pr.pct.toFixed(1)}%"></i></span>
+    </span>`;
   }
 
-  // Smart Folder Cabinet (Option 3 folders)
-  function paintFolders(pool) {
-    const folders = buildFolders(pool);
-    const keys = folders.map(f => f.key);
-    if (keys.length && !keys.includes(state.src)) {
-      state.src = "all";
-      remember();
-    }
-    if (!folders.length) {
-      if (state.src !== "all") { state.src = "all"; remember(); }
-      foldersWrap.hidden = true;
-      foldersBox.innerHTML = "";
-      return;
-    }
-    foldersWrap.hidden = false;
-    folderResetBtn.hidden = state.src === "all";
-    foldersBox.innerHTML = folders.map(f => {
-      const active = f.key === state.src;
-      const isKr = f.key === "all" || f.key === "maktabah";
-      const label = T.src[f.key] || f.key;
-      const countText = T.folderCount(f.count, isKr);
-      const miniSpines = f.key === "maktabah" && f.samples.length
-        ? `<span class="lb-fspines" aria-hidden="true">${f.samples.slice(0, 3).map((_, idx) => `<i class="s${idx}"></i>`).join("")}</span>`
-        : "";
-      return `<button type="button" class="lb-fcard${active ? " is-active" : ""}" role="radio" aria-checked="${active}" data-src="${f.key}">
-        <span class="lb-fcard-top">
-          <span class="lb-fcard-ico">${icon(f.icon)}</span>
-          ${miniSpines}
-        </span>
-        <strong class="lb-fcard-name">${escapeHTML(label)}</strong>
-        <span class="lb-fcard-meta">${escapeHTML(countText)}</span>
-      </button>`;
-    }).join("");
-  }
-
-  // Book cards for all 3 modes: editorial (2-col), grid (3-col), list (scholarly list)
   function cardHTML(x, i, view, progressMap) {
     const title = escapeHTML(x.title);
     const pr = progressInfo(x, progressMap);
-    const pct = Math.round(pr.pct);
-    const ribbon = pr.started ? `<span class="lb-ribbon" aria-hidden="true">${ltr(pct + "%")}</span>` : "";
     const srcName = T.src[x.src] || "";
     const subText = x.author || srcName;
 
@@ -507,8 +436,7 @@ export function renderLibrary(d) {
         return `
         <article class="file-card is-editorial${missing ? " is-missing" : ""}" data-book="${id}">
           <button class="file-card-main" type="button" data-read="${id}">
-            <span class="cover file-card-cover file-thumb" ${krThumb(x)}>${art}${ribbon}${missing ? `<span class="file-card-flag">${icon("alert")}</span>` : ""}</span>
-            ${readLine(x.id, lang)}
+            <span class="cover file-card-cover file-thumb" ${krThumb(x)}>${art}${coverProgress(pr, true)}${missing ? `<span class="file-card-flag">${icon("alert")}</span>` : ""}</span>
             <strong class="file-card-title">${title}</strong>
             ${subText ? `<span class="file-card-sub">${escapeHTML(subText)}</span>` : ""}
             ${metaRow(x, "file-card-meta", true)}
@@ -521,8 +449,7 @@ export function renderLibrary(d) {
         return `
         <article class="file-card${missing ? " is-missing" : ""}" data-book="${id}">
           <button class="file-card-main" type="button" data-read="${id}">
-            <span class="cover file-card-cover file-thumb" ${krThumb(x)}>${art}${ribbon}${missing ? `<span class="file-card-flag">${icon("alert")}</span>` : ""}</span>
-            ${readLine(x.id, lang)}
+            <span class="cover file-card-cover file-thumb" ${krThumb(x)}>${art}${coverProgress(pr, false)}${missing ? `<span class="file-card-flag">${icon("alert")}</span>` : ""}</span>
             <strong class="file-card-title">${title}</strong>
             ${metaRow(x, "file-card-meta", false)}
             ${missing ? `<span class="file-sr">${T.missing}</span>` : ""}
@@ -554,8 +481,7 @@ export function renderLibrary(d) {
       return `
       <article class="file-card is-editorial">
         <button class="file-card-main" type="button" data-open="${i}">
-          <span class="cover file-card-cover file-thumb is-pdf" ${thumb}>${icon("pdf", "file-glyph")}<b class="file-ext">PDF</b>${ribbon}</span>
-          ${readLine("file:" + x.path, lang)}
+          <span class="cover file-card-cover file-thumb is-pdf" ${thumb}>${icon("pdf", "file-glyph")}<b class="file-ext">PDF</b>${coverProgress(pr, true)}</span>
           <strong class="file-card-title">${title}</strong>
           ${srcName ? `<span class="file-card-sub">${escapeHTML(srcName)}</span>` : ""}
           ${metaRow(x, "file-card-meta", true)}
@@ -566,8 +492,7 @@ export function renderLibrary(d) {
       return `
       <article class="file-card">
         <button class="file-card-main" type="button" data-open="${i}">
-          <span class="cover file-card-cover file-thumb is-pdf" ${thumb}>${icon("pdf", "file-glyph")}<b class="file-ext">PDF</b>${ribbon}</span>
-          ${readLine("file:" + x.path, lang)}
+          <span class="cover file-card-cover file-thumb is-pdf" ${thumb}>${icon("pdf", "file-glyph")}<b class="file-ext">PDF</b>${coverProgress(pr, false)}</span>
           <strong class="file-card-title">${title}</strong>
           ${metaRow(x, "file-card-meta", false)}
         </button>
@@ -596,7 +521,6 @@ export function renderLibrary(d) {
     const pool = prePool || allItems();
     const progressMap = getProgress();
     const history = getHistory();
-    paintSpotlight(pool, progressMap, history);
 
     const list = filterAndSort(pool, {
       src: state.src,
@@ -840,16 +764,6 @@ export function renderLibrary(d) {
     });
   }
 
-  // Spotlight card clicks
-  deskBox.addEventListener("click", e => {
-    const moreBtn = e.target.closest("[data-more]");
-    if (moreBtn) { openInfo(moreBtn.dataset.more); return; }
-    const x = state.spotlightItem;
-    if (!x) return;
-    if (x.kind === "kr") openKr(x.id);
-    else navigate("local", { path: x.path, name: x.name });
-  });
-
   if (plugin) {
     getDownloads().forEach(async rec => {
       try {
@@ -908,31 +822,24 @@ export function renderLibrary(d) {
   });
   $("#lbSearchForm").addEventListener("submit", e => { e.preventDefault(); $("#lbSearch").blur(); });
 
-  foldersBox.addEventListener("click", e => {
+  chipsBox.addEventListener("click", e => {
     const btn = e.target.closest("[data-src]");
     if (!btn || btn.dataset.src === state.src) return;
     state.src = btn.dataset.src; state.limit = PAGE; remember();
     haptic("tick");
-    folderResetBtn.hidden = state.src === "all";
-    foldersBox.querySelectorAll("[data-src]").forEach(b => {
+    chipsBox.querySelectorAll("[data-src]").forEach(b => {
       const on = b === btn;
       b.setAttribute("aria-checked", String(on));
-      b.classList.toggle("is-active", on);
+      b.classList.toggle("active", on);
     });
     btn.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
     paintList();
   });
 
-  folderResetBtn.addEventListener("click", () => {
-    if (state.src === "all") return;
-    state.src = "all"; state.limit = PAGE; remember();
-    paintAll();
-  });
-
   function paintAll() {
     const pool = allItems();
     paintAccess(pool.length);
-    paintFolders(pool);
+    paintChips(pool);
     paintList(pool);
     restoreScroll();
   }
