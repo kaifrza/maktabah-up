@@ -1,0 +1,565 @@
+/* ==========================================================================
+   Maktabah v1.34 — Library Screen Redesign
+   Reading Desk Spotlight + Smart Folder Cabinet + 3-Way View Switcher
+   Matches Warm Scholarly Paper (Light) & Midnight Study Slate (Dark)
+   ========================================================================== */
+
+.library-page .lib-page {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+/* ---------- 1. Continue Reading Spotlight Card ---------- */
+.lb-desk-wrap {
+  margin-top: 14px;
+}
+.lb-desk-wrap[hidden] {
+  display: none;
+}
+
+.lb-desk {
+  position: relative;
+  border-radius: 24px;
+  padding: 15px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform .16s cubic-bezier(.16, 1, .3, 1), border-color .2s ease;
+}
+[data-theme="dark"] .lb-desk {
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 8%, var(--surface)), var(--surface) 72%);
+}
+.lb-desk:active {
+  transform: scale(.985);
+}
+
+.lb-desk-body {
+  display: flex;
+  align-items: stretch;
+  gap: 15px;
+  min-width: 0;
+}
+
+.lb-desk-cover {
+  flex: 0 0 84px;
+  width: 84px;
+  aspect-ratio: 2 / 3;
+  align-self: flex-start;
+  --cover-r: 12px;
+  --cover-shadow: 0 2px 6px rgba(15, 32, 48, .16), 0 12px 22px -12px rgba(15, 32, 48, .42);
+  --cover-shadow-dark: 0 2px 6px rgba(0, 0, 0, .48), 0 14px 24px -12px rgba(0, 0, 0, .72);
+}
+
+.lb-desk-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.lb-desk-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: .76rem;
+  font-weight: 800;
+  letter-spacing: .01em;
+  color: var(--gold, #9E7B3B);
+}
+[data-theme="dark"] .lb-desk-kicker {
+  color: var(--gold, #DFC487);
+}
+.lb-desk-pct {
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  color: var(--accent-2);
+}
+
+.lb-desk-title {
+  margin-top: 2px;
+  font-size: 1.04rem;
+  font-weight: 800;
+  line-height: 1.48;
+  color: var(--text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.lb-desk-sub {
+  font-size: .82rem;
+  line-height: 1.5;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lb-desk-meta {
+  font-size: .78rem;
+  font-weight: 650;
+  line-height: 1.45;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.lb-desk-bar {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+  overflow: hidden;
+}
+.lb-desk-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--gold, #9E7B3B));
+}
+[dir="rtl"] .lb-desk-bar > i {
+  background: linear-gradient(270deg, var(--accent), var(--gold, #9E7B3B));
+}
+
+.lb-desk-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 11px;
+}
+
+.lb-desk-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform .14s ease, opacity .15s ease;
+}
+.lb-desk-cta:active {
+  transform: scale(.96);
+}
+.lb-desk-cta .ico {
+  font-size: 1.05rem;
+}
+[dir="rtl"] .lb-desk-cta .ico {
+  transform: scaleX(-1);
+}
+
+.lb-desk-more {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform .14s ease, background-color .15s ease;
+}
+.lb-desk-more:active {
+  transform: scale(.92);
+}
+.lb-desk-more .ico {
+  font-size: 1.2rem;
+}
+
+/* ---------- 2. Smart Folder Cabinet ---------- */
+.lb-folders-wrap {
+  margin-top: 16px;
+}
+.lb-folders-wrap[hidden] {
+  display: none;
+}
+
+.lb-folders-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.lb-folders-title {
+  margin: 0;
+  font-size: .92rem;
+  font-weight: 800;
+  color: var(--text);
+  letter-spacing: -.01em;
+}
+
+.lb-folders-reset {
+  border: 0;
+  background: transparent;
+  padding: 6px 8px;
+  margin-inline-end: -8px;
+  color: var(--accent-2);
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 750;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.lb-folders-reset[hidden] {
+  display: none;
+}
+.lb-folders-reset:active {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.lb-folders {
+  display: flex;
+  gap: 10px;
+  margin: -2px -14px -4px;
+  padding: 2px 14px 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.lb-folders::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 760px) {
+  .lb-folders {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+
+.lb-fcard {
+  flex: 0 0 auto;
+  min-width: 118px;
+  max-width: 152px;
+  padding: 12px 13px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform .15s cubic-bezier(.16, 1, .3, 1), background-color .18s ease, border-color .18s ease, color .18s ease;
+}
+.lb-fcard:active {
+  transform: scale(.96);
+}
+.lb-fcard:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.lb-fcard-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.lb-fcard-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: grid;
+  place-items: center;
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface-2));
+}
+.lb-fcard-ico .ico {
+  font-size: 1.2rem;
+}
+
+.lb-fspines {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 18px;
+}
+.lb-fspines i {
+  display: block;
+  width: 5px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--gold, #9E7B3B) 70%, transparent);
+}
+.lb-fspines i.s0 { height: 15px; opacity: .95; }
+.lb-fspines i.s1 { height: 18px; background: color-mix(in srgb, var(--accent) 72%, transparent); }
+.lb-fspines i.s2 { height: 13px; opacity: .65; }
+
+.lb-fcard-name {
+  font-size: .88rem;
+  font-weight: 800;
+  line-height: 1.45;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.lb-fcard-meta {
+  font-size: .75rem;
+  font-weight: 650;
+  line-height: 1.4;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Active Folder Card — Deep Emerald / Midnight Sky surface */
+.lb-fcard.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent, #fff);
+  box-shadow: 0 10px 22px -14px color-mix(in srgb, var(--accent) 85%, transparent);
+}
+[data-theme="dark"] .lb-fcard.is-active {
+  background: #163F5B;
+  border-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  color: #F4F8FC;
+}
+.lb-fcard.is-active .lb-fcard-ico {
+  background: rgba(255, 255, 255, .16);
+  color: #fff;
+}
+[data-theme="dark"] .lb-fcard.is-active .lb-fcard-ico {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--accent);
+}
+.lb-fcard.is-active .lb-fcard-meta {
+  color: rgba(255, 255, 255, .82);
+}
+[data-theme="dark"] .lb-fcard.is-active .lb-fcard-meta {
+  color: rgba(238, 243, 248, .78);
+}
+.lb-fcard.is-active .lb-fspines i {
+  background: rgba(255, 255, 255, .82);
+}
+.lb-fcard.is-active .lb-fspines i.s1 {
+  background: #DFC487;
+}
+
+/* ---------- 3. Upgraded Utility Bar + 3-Way Segmented View Switcher ---------- */
+.library-page .lb-sticky {
+  margin: 12px 0 0;
+}
+.library-page .lb-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0;
+}
+.library-page .lb-status {
+  font-variant-numeric: tabular-nums;
+}
+
+.lb-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+.lb-bar.is-bare .lb-controls {
+  display: none;
+}
+
+.lb-views {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+}
+
+.lb-vbtn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color .16s ease, color .16s ease, transform .12s ease, box-shadow .16s ease;
+}
+.lb-vbtn:active {
+  transform: scale(.92);
+}
+.lb-vbtn:focus-visible {
+  outline: 2.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 1px;
+}
+.library-page .lb-vbtn .ico {
+  font-size: 1.15rem;
+}
+.lb-vbtn.is-on {
+  background: var(--surface);
+  color: var(--accent-2);
+  box-shadow: 0 1px 3px rgba(15, 32, 48, .12);
+}
+[data-theme="dark"] .lb-vbtn.is-on {
+  background: #1C2531;
+  color: var(--accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+}
+
+/* ---------- 4. Reading Corner Ribbon on Covers ---------- */
+.lb-ribbon {
+  position: absolute;
+  top: 7px;
+  inset-inline-start: 7px;
+  z-index: 4;
+  padding: 2px 7px;
+  border-radius: 8px;
+  font-size: .68rem;
+  font-weight: 800;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  color: #FFFDF8;
+  background: rgba(158, 123, 59, .92);
+  box-shadow: 0 3px 10px -2px rgba(0, 0, 0, .35);
+  pointer-events: none;
+}
+[data-theme="dark"] .lb-ribbon {
+  color: #16120B;
+  background: rgba(223, 196, 135, .94);
+}
+
+/* ---------- 5. 2-Column Editorial Showcase & Compact Grid ---------- */
+.library-page .file-card {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.library-page .file-card .file-thumb {
+  flex: none;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+}
+
+.file-editorial {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 15px;
+  padding-top: 6px;
+}
+@media (min-width: 600px) {
+  .file-editorial {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px 16px;
+  }
+}
+@media (min-width: 900px) {
+  .file-editorial {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 26px 18px;
+  }
+}
+@media (min-width: 1180px) {
+  .file-editorial {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+.file-card.is-editorial .file-card-cover {
+  --cover-r: 15px;
+}
+.file-card.is-editorial .file-card-main > .read-line {
+  margin: 10px 2px 5px;
+}
+.file-card.is-editorial .file-card-title {
+  font-size: .95rem;
+  font-weight: 780;
+  line-height: 1.54;
+}
+.file-card-sub {
+  margin-top: 1px;
+  font-size: .79rem;
+  line-height: 1.5;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.file-card.is-editorial .file-card-meta {
+  margin-top: 2px;
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+}
+.file-card.is-editorial .file-more {
+  top: 8px;
+  inset-inline-end: 8px;
+  width: 32px;
+  height: 32px;
+}
+
+/* ---------- 6. Scholarly List Polish ---------- */
+.library-page .file-list {
+  border-radius: 22px;
+}
+.library-page .file-row .file-thumb {
+  flex: 0 0 58px;
+  width: 58px;
+}
+.library-page .file-prog-txt {
+  font-size: .78rem;
+  font-weight: 650;
+  line-height: 1.55;
+  color: var(--accent-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.library-page .file-row .read-line {
+  margin-top: 6px;
+}
+.library-page .file-row + .file-row::before {
+  inset-inline: 86px 0;
+}
+
+/* ---------- 7. Reduced Motion & Low-End Device Guard ---------- */
+.perf-lite .lb-desk,
+.perf-lite .lb-fcard,
+.perf-lite .lb-vbtn {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-desk, .lb-desk-cta, .lb-desk-more, .lb-fcard, .lb-vbtn {
+    transition: none;
+  }
+}

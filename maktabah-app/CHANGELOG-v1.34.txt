@@ -1,0 +1,34 @@
+Maktabah v1.34 — Library Screen Redesign (Reading Desk + Smart Folder Cabinet)
+==============================================================================
+
+1. Continue Reading Spotlight Card
+   - Automatically highlights the most recently read offline Maktabah book or
+     phone PDF at the top of the Library with cover art, exact page number and
+     percentage progress, emerald-to-gold progress bar, and a 1-tap Resume CTA.
+
+2. Smart Folder Cabinet
+   - Replaced flat source chips with swipeable visual Folder Cards (All,
+     Maktabah with mini spine marks, WhatsApp, Downloads, Documents, Telegram,
+     Other) showing live book/PDF counts and crisp active emerald highlight.
+
+3. 3-Way Segmented View Switcher & Recently Read Sort
+   - Added a 3-way view toggle: 2-Column Editorial Showcase (new default for
+     clear 2-line Urdu titles), 3-Column Compact Grid, and Scholarly List.
+   - Added "Recently Read" to the touch-scrubbable Sort menu alongside Newest,
+     Name, and Size.
+   - Added quiet antique-gold reading progress ribbons on active covers and
+     total storage summary in the Library utility bar.
+
+4. Pure Logic Module & Unit Tests
+   - Extracted pure Library filtering, sorting, folder aggregation, and
+     spotlight selection into js/features/library-model.js with node:test suite.
+
+Files added/modified:
+  - maktabah-app/js/features/library-model.js (new)
+  - maktabah-app/js/features/library-model.test.mjs (new)
+  - maktabah-app/js/features/library-screen.js
+  - maktabah-app/css/library-v134.css (new)
+  - maktabah-app/js/utils/icons.js (grid2 icon)
+  - maktabah-app/index.html
+  - maktabah-app/js/features/download-manager.js (BUILD_TAG -> v1.34)
+  - maktabah-app/CHANGELOG-v1.34.txt
