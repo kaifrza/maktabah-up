@@ -1,36 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Mirror of the md tokens in css/variables.css (same hex values). Keep both in sync. Copied into android/app/src/main/res by ci/build-apk.yml. -->
+<!-- Mirror of the md tokens in css/variables.css (v1.32 Midnight Study Slate Dark). Keep both in sync. Copied into android/app/src/main/res by ci/build-apk.yml. -->
 <resources>
-    <color name="kr_md_primary">#FF92CDFE</color>
-    <color name="kr_md_on_primary">#FF00344F</color>
-    <color name="kr_md_primary_container">#FF004B70</color>
-    <color name="kr_md_on_primary_container">#FFCCE5FE</color>
-    <color name="kr_md_secondary">#FFB2C9E0</color>
-    <color name="kr_md_on_secondary">#FF1C3344</color>
-    <color name="kr_md_secondary_container">#FF33495C</color>
-    <color name="kr_md_on_secondary_container">#FFCEE5FC</color>
+    <color name="kr_md_primary">#FF7CC4FA</color>
+    <color name="kr_md_on_primary">#FF07243A</color>
+    <color name="kr_md_primary_container">#FF123C59</color>
+    <color name="kr_md_on_primary_container">#FFD2ECFF</color>
+    <color name="kr_md_secondary">#FFA6B5C6</color>
+    <color name="kr_md_on_secondary">#FF182430</color>
+    <color name="kr_md_secondary_container">#FF283442</color>
+    <color name="kr_md_on_secondary_container">#FFD6E2EE</color>
     <color name="kr_md_tertiary">#FFDFC487</color>
-    <color name="kr_md_on_tertiary">#FF3C2F00</color>
-    <color name="kr_md_tertiary_container">#FF56450D</color>
-    <color name="kr_md_on_tertiary_container">#FFFCDFA2</color>
+    <color name="kr_md_on_tertiary">#FF342807</color>
+    <color name="kr_md_tertiary_container">#FF4E3D12</color>
+    <color name="kr_md_on_tertiary_container">#FFF7E5BA</color>
     <color name="kr_md_error">#FFFFB4AB</color>
     <color name="kr_md_on_error">#FF690005</color>
     <color name="kr_md_error_container">#FF93000A</color>
     <color name="kr_md_on_error_container">#FFFFDAD6</color>
-    <color name="kr_md_surface">#FF0F1418</color>
-    <color name="kr_md_surface_dim">#FF0F1418</color>
-    <color name="kr_md_surface_bright">#FF353A3E</color>
-    <color name="kr_md_surface_container_lowest">#FF090F14</color>
-    <color name="kr_md_surface_container_low">#FF181C20</color>
-    <color name="kr_md_surface_container">#FF1C2024</color>
-    <color name="kr_md_surface_container_high">#FF262A2F</color>
-    <color name="kr_md_surface_container_highest">#FF31353A</color>
-    <color name="kr_md_on_surface">#FFDEE3E9</color>
-    <color name="kr_md_on_surface_variant">#FFBDC8D3</color>
-    <color name="kr_md_outline">#FF88929C</color>
-    <color name="kr_md_outline_variant">#FF3E4851</color>
-    <color name="kr_md_inverse_surface">#FFDEE3E9</color>
-    <color name="kr_md_inverse_on_surface">#FF2D3135</color>
-    <color name="kr_md_inverse_primary">#FF046492</color>
-    <color name="kr_md_scrim">#8F000000</color>
+    <color name="kr_md_surface">#FF0D1117</color>
+    <color name="kr_md_surface_dim">#FF0D1117</color>
+    <color name="kr_md_surface_bright">#FF2D3540</color>
+    <color name="kr_md_surface_container_lowest">#FF080B0F</color>
+    <color name="kr_md_surface_container_low">#FF151B23</color>
+    <color name="kr_md_surface_container">#FF1B222C</color>
+    <color name="kr_md_surface_container_high">#FF232B37</color>
+    <color name="kr_md_surface_container_highest">#FF2D3644</color>
+    <color name="kr_md_on_surface">#FFEEF3F8</color>
+    <color name="kr_md_on_surface_variant">#FF94A1B0</color>
+    <color name="kr_md_outline">#FF6F7C8C</color>
+    <color name="kr_md_outline_variant">#FF2A3340</color>
+    <color name="kr_md_inverse_surface">#FFEEF3F8</color>
+    <color name="kr_md_inverse_on_surface">#FF1B222C</color>
+    <color name="kr_md_inverse_primary">#FF0D4F45</color>
+    <color name="kr_md_scrim">#9E000000</color>
 </resources>

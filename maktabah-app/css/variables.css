@@ -1,11 +1,9 @@
 /* =====================================================================================================
-   Design tokens - Material 3 (Material You), seeded from the Maktabah brand sapphire blue #046492.
-   Tonal palette: primary = sapphire blue (hue ~258), secondary = muted blue-grey, tertiary = warm gold.
-   Light primary #046492, dark primary #92cdfe (M3 tone 40 / tone 80).
+   Maktabah v1.32 — Flagship Scholarly Design System
+   Light: Warm Scholarly Paper (Ivory #FAF7F1, Deep Emerald #0D4F45, Antique Gold #9E7B3B, Espresso #1C1915)
+   Dark : Midnight Study Slate & Gold (Obsidian #0D1117, Elevated Slate #151B23, Sky #7CC4FA, Champagne #DFC487)
    MIRROR RULE: every --md-* colour below has the same hex in native/android/res/values/kr_colors.xml (light)
    and values-night/kr_colors.xml (dark). Change one side -> change the other.
-   The older variable names (--bg, --surface, --text ...) are kept and now point at these tokens, so all existing screens
-   pick up the new palette without touching their CSS.
    ===================================================================================================== */
 :root {
   color-scheme: light;
@@ -14,39 +12,43 @@
   --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
 
-  /* ---- M3 colour roles (light) ---- */
-  --md-primary: #046492;
+  /* ---- M3 colour roles (Light: Warm Scholarly Paper) ---- */
+  --md-primary: #0d4f45;
   --md-on-primary: #ffffff;
-  --md-primary-container: #cce5fe;
-  --md-on-primary-container: #001e30;
-  --md-secondary: #4b6174;
+  --md-primary-container: #cde8e1;
+  --md-on-primary-container: #032620;
+  --md-secondary: #54625d;
   --md-on-secondary: #ffffff;
-  --md-secondary-container: #cee5fc;
-  --md-on-secondary-container: #041e2e;
-  --md-tertiary: #705c25;
+  --md-secondary-container: #d8e5df;
+  --md-on-secondary-container: #12201b;
+  --md-tertiary: #9e7b3b;
   --md-on-tertiary: #ffffff;
-  --md-tertiary-container: #fcdfa2;
-  --md-on-tertiary-container: #241b00;
-  --md-error: #ba1a1a;
+  --md-tertiary-container: #f7e6c4;
+  --md-on-tertiary-container: #2d2005;
+  --md-error: #b42318;
   --md-on-error: #ffffff;
-  --md-error-container: #ffdad6;
-  --md-on-error-container: #93000a;
-  --md-surface: #f5faff;
-  --md-surface-dim: #d5dbe0;
-  --md-surface-bright: #f5faff;
+  --md-error-container: #fee4e2;
+  --md-on-error-container: #7a271a;
+  --md-surface: #faf7f1;
+  --md-surface-dim: #dfd8cb;
+  --md-surface-bright: #faf7f1;
   --md-surface-container-lowest: #ffffff;
-  --md-surface-container-low: #eff4fa;
-  --md-surface-container: #e9eef4;
-  --md-surface-container-high: #e3e9ee;
-  --md-surface-container-highest: #dee3e9;
-  --md-on-surface: #181c20;
-  --md-on-surface-variant: #3e4851;
-  --md-outline: #6e7882;
-  --md-outline-variant: #bdc8d3;
-  --md-inverse-surface: #2d3135;
-  --md-inverse-on-surface: #ecf1f7;
-  --md-inverse-primary: #92cdfe;
-  --md-scrim: rgba(0, 0, 0, .32);
+  --md-surface-container-low: #f4efe5;
+  --md-surface-container: #ede6d8;
+  --md-surface-container-high: #e5ddd0;
+  --md-surface-container-highest: #dcd3c3;
+  --md-on-surface: #1c1915;
+  --md-on-surface-variant: #575148;
+  --md-outline: #847c70;
+  --md-outline-variant: #d6cec0;
+  --md-inverse-surface: #2c2823;
+  --md-inverse-on-surface: #f4efe5;
+  --md-inverse-primary: #7cc4fa;
+  --md-scrim: rgba(20, 16, 10, .36);
+
+  /* ---- Gold scholarly accent (progress bars, subtle highlights) ---- */
+  --gold: #9e7b3b;
+  --gold-soft: rgba(158, 123, 59, .16);
 
   /* ---- M3 shape scale ---- */
   --md-shape-xs: 4px;
@@ -56,7 +58,7 @@
   --md-shape-xl: 28px;
   --md-shape-full: 9999px;
 
-  /* ---- M3 motion + state layers (used by ripple / sheets / screen transitions in later steps) ---- */
+  /* ---- M3 motion + state layers ---- */
   --ease-emphasized: cubic-bezier(.2, 0, 0, 1);
   --ease-emphasized-decel: cubic-bezier(.05, .7, .1, 1);
   --ease-emphasized-accel: cubic-bezier(.3, 0, .8, .15);
@@ -68,24 +70,24 @@
   --state-focus: .10;
   --state-pressed: .10;
 
-  /* ---- Legacy names used by the existing screens (now mapped to M3 roles) ---- */
+  /* ---- Legacy names mapped to flagship Warm Paper roles ---- */
   --bg: var(--md-surface);
-  --surface: var(--md-surface-container-low);       /* cards, rows, bars       (tone +1) */
-  --surface-2: var(--md-surface-container);         /* pressed / fields / chips (tone +2) */
-  --surface-3: var(--md-surface-container-high);    /* tracks / strong fills    (tone +3) */
+  --surface: var(--md-surface-container-lowest);    /* crisp elevated cards on warm ivory canvas */
+  --surface-2: var(--md-surface-container-low);     /* inputs, chips, inset panels */
+  --surface-3: var(--md-surface-container);         /* tracks & pressed fills */
   --text: var(--md-on-surface);
   --muted: var(--md-on-surface-variant);
-  --border: color-mix(in srgb, var(--md-outline-variant) 55%, var(--md-surface));   /* soft outline: tonal UI needs fewer hard lines */
+  --border: #e5ded2;
+  --border: color-mix(in srgb, var(--md-outline-variant) 68%, var(--md-surface));
   --accent: var(--md-primary);
-  --accent-2: #004b70;
+  --accent-2: #083830;
   --on-accent: var(--md-on-primary);
   --danger: var(--md-error);
-  --success: #24734f;
+  --success: #166534;
 
-  /* M3 uses tone, not shadow, for elevation: shadows are kept only as a faint lift (sheets / menus / dock). */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .06);
-  --shadow: 0 2px 8px rgba(0, 0, 0, .08);
-  --shadow-lg: 0 6px 20px rgba(0, 0, 0, .14);
+  --shadow-sm: 0 1px 2px rgba(28, 25, 21, .05);
+  --shadow: 0 4px 14px -4px rgba(28, 25, 21, .08), 0 1px 3px rgba(28, 25, 21, .04);
+  --shadow-lg: 0 10px 28px -8px rgba(28, 25, 21, .14);
 
   --radius-lg: 22px;
   --radius-md: 16px;
@@ -93,47 +95,58 @@
   --content: 1180px;
   --nav-height: 70px;
   --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Noto Serif", Georgia, "Times New Roman", serif;
   --font-urdu: var(--font-ui);
 }
+
 [data-theme="dark"] {
   color-scheme: dark;
-  --md-primary: #92cdfe;
-  --md-on-primary: #00344f;
-  --md-primary-container: #004b70;
-  --md-on-primary-container: #cce5fe;
-  --md-secondary: #b2c9e0;
-  --md-on-secondary: #1c3344;
-  --md-secondary-container: #33495c;
-  --md-on-secondary-container: #cee5fc;
+  /* ---- M3 colour roles (Dark: Midnight Study Slate & Champagne Gold) ---- */
+  --md-primary: #7cc4fa;
+  --md-on-primary: #07243a;
+  --md-primary-container: #123c59;
+  --md-on-primary-container: #d2ecff;
+  --md-secondary: #a6b5c6;
+  --md-on-secondary: #182430;
+  --md-secondary-container: #283442;
+  --md-on-secondary-container: #d6e2ee;
   --md-tertiary: #dfc487;
-  --md-on-tertiary: #3c2f00;
-  --md-tertiary-container: #56450d;
-  --md-on-tertiary-container: #fcdfa2;
+  --md-on-tertiary: #342807;
+  --md-tertiary-container: #4e3d12;
+  --md-on-tertiary-container: #f7e5ba;
   --md-error: #ffb4ab;
   --md-on-error: #690005;
   --md-error-container: #93000a;
   --md-on-error-container: #ffdad6;
-  --md-surface: #0f1418;
-  --md-surface-dim: #0f1418;
-  --md-surface-bright: #353a3e;
-  --md-surface-container-lowest: #090f14;
-  --md-surface-container-low: #181c20;
-  --md-surface-container: #1c2024;
-  --md-surface-container-high: #262a2f;
-  --md-surface-container-highest: #31353a;
-  --md-on-surface: #dee3e9;
-  --md-on-surface-variant: #bdc8d3;
-  --md-outline: #88929c;
-  --md-outline-variant: #3e4851;
-  --md-inverse-surface: #dee3e9;
-  --md-inverse-on-surface: #2d3135;
-  --md-inverse-primary: #046492;
-  --md-scrim: rgba(0, 0, 0, .56);
+  --md-surface: #0d1117;
+  --md-surface-dim: #0d1117;
+  --md-surface-bright: #2d3540;
+  --md-surface-container-lowest: #080b0f;
+  --md-surface-container-low: #151b23;
+  --md-surface-container: #1b222c;
+  --md-surface-container-high: #232b37;
+  --md-surface-container-highest: #2d3644;
+  --md-on-surface: #eef3f8;
+  --md-on-surface-variant: #94a1b0;
+  --md-outline: #6f7c8c;
+  --md-outline-variant: #2a3340;
+  --md-inverse-surface: #eef3f8;
+  --md-inverse-on-surface: #1b222c;
+  --md-inverse-primary: #0d4f45;
+  --md-scrim: rgba(0, 0, 0, .62);
 
-  --accent-2: #bbdeff;
-  --success: #65c497;
+  --gold: #dfc487;
+  --gold-soft: rgba(223, 196, 135, .18);
 
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .28);
-  --shadow: 0 2px 8px rgba(0, 0, 0, .34);
-  --shadow-lg: 0 6px 20px rgba(0, 0, 0, .44);
+  --bg: var(--md-surface);
+  --surface: var(--md-surface-container-low);
+  --surface-2: var(--md-surface-container);
+  --surface-3: var(--md-surface-container-high);
+  --border: rgba(238, 243, 248, .09);
+  --accent-2: #a7d8fc;
+  --success: #6ad2a0;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .32);
+  --shadow: 0 4px 16px -4px rgba(0, 0, 0, .42);
+  --shadow-lg: 0 10px 28px -8px rgba(0, 0, 0, .56);
 }

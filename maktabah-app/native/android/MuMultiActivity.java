@@ -347,15 +347,15 @@ public class MuMultiActivity extends Activity {
 
     // ------------------------------------------------------------------ look
     private void look() {
-        if (theme == 2) { bg = 0xFF111418; barBg = 0xFF151A1F; fg = 0xFFE7EBF0; sub = 0xFF9DA5B1; accent = 0xFF92CDFE; sheetBg = 0xFF171C21; chipBg = 0xFF242A30; line = 0xFF2A3239; }
-        else if (theme == 1) { bg = 0xFFE9DFC8; barBg = 0xFFEFE6D2; fg = 0xFF2B2418; sub = 0xFF7A6D55; accent = 0xFF046492; sheetBg = 0xFFF4ECD8; chipBg = 0xFFE7DCC2; line = 0xFFD2C6A8; }
-        else { bg = 0xFFE6EBEE; barBg = 0xFFF7F7F5; fg = 0xFF1E2329; sub = 0xFF6D757F; accent = 0xFF046492; sheetBg = 0xFFFFFFFF; chipBg = 0xFFEDEDE8; line = 0xFFD1D9DD; }
+        if (theme == 2) { bg = 0xFF0D1117; barBg = 0xFF151B23; fg = 0xFFEEF3F8; sub = 0xFF94A1B0; accent = 0xFF7CC4FA; sheetBg = 0xFF151B23; chipBg = 0xFF1F2732; line = 0xFF2A3340; }
+        else if (theme == 1) { bg = 0xFFE9DFC8; barBg = 0xFFEFE6D2; fg = 0xFF2B2418; sub = 0xFF7A6D55; accent = 0xFF0D4F45; sheetBg = 0xFFF4ECD8; chipBg = 0xFFE7DCC2; line = 0xFFD2C6A8; }
+        else { bg = 0xFFEDE6D8; barBg = 0xFFFAF7F1; fg = 0xFF1C1915; sub = 0xFF575148; accent = 0xFF0D4F45; sheetBg = 0xFFFFFFFF; chipBg = 0xFFF3EDE2; line = 0xFFD6CEC0; }
     }
 
     private int statusBarColor() {
-        if (theme == 2) return 0xFF14191F;
+        if (theme == 2) return 0xFF0D1117;
         if (theme == 1) return 0xFFEFE6D2;
-        return 0xFFF4F7FA;
+        return 0xFFFAF7F1;
     }
 
     private GradientDrawable headerCapsule() {

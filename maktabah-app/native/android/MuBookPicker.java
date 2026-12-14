@@ -95,9 +95,9 @@ final class MuBookPicker extends FrameLayout {
         density = a.getResources().getDisplayMetrics().density;
         setElevation(dp(120));              // above the tray and every other card of the reader
         int bg;
-        if (theme == 2) { bg = 0xF50E1411; cardBg = 0xFF1C2228; fg = 0xFFE7EBF0; sub = 0xFF9DA5B1; accent = 0xFF92CDFE; onAccent = 0xFF0E1218; }
-        else if (theme == 1) { bg = 0xF5F1E8D2; cardBg = 0xFFE7DCC2; fg = 0xFF2B2418; sub = 0xFF7A6D55; accent = 0xFF046492; onAccent = 0xFFFFFFFF; }
-        else { bg = 0xF5F7F7F5; cardBg = 0xFFEDEDE8; fg = 0xFF1E2329; sub = 0xFF6D757F; accent = 0xFF046492; onAccent = 0xFFFFFFFF; }
+        if (theme == 2) { bg = 0xF50D1117; cardBg = 0xFF161C24; fg = 0xFFEEF3F8; sub = 0xFF94A1B0; accent = 0xFF7CC4FA; onAccent = 0xFF07243A; }
+        else if (theme == 1) { bg = 0xF5F1E8D2; cardBg = 0xFFE7DCC2; fg = 0xFF2B2418; sub = 0xFF7A6D55; accent = 0xFF0D4F45; onAccent = 0xFFFFFFFF; }
+        else { bg = 0xF5FAF7F1; cardBg = 0xFFF3EDE2; fg = 0xFF1C1915; sub = 0xFF575148; accent = 0xFF0D4F45; onAccent = 0xFFFFFFFF; }
         setBackgroundColor(bg);
         setClickable(true);
 

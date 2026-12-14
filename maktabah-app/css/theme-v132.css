@@ -1,0 +1,454 @@
+/* =====================================================================================================
+   Maktabah v1.32 — Flagship UI Upgrade
+   Light : Warm Scholarly Paper (#FAF7F1 canvas, #0D4F45 Deep Emerald, #9E7B3B Antique Gold)
+   Dark  : Midnight Study Slate & Gold (#0D1117 obsidian, #151B23 cards, #7CC4FA sky, #DFC487 gold)
+   Layout: Swiss / Apple Books architectural rhythm, tactile covers, hairline metadata, crisp hierarchy.
+   Android 10 WebView safe: explicit fallback before every color-mix(), GPU-light shadows, perf-lite guard.
+   ===================================================================================================== */
+
+/* ---------- 1. Base Canvas & Editorial Display Typography ---------- */
+html, body {
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+/* English display headings adopt refined editorial serif (Noto Serif); Urdu stays crisp Naskh/Amiri */
+html[lang="en"] .topbar .hdr-title,
+html[lang="en"] .home-page h2,
+html[lang="en"] .bd2-title,
+html[lang="en"] .bd2-head h2,
+html[lang="en"] .bd-head h2,
+html[lang="en"] .tab-head h1,
+html[lang="en"] .fav-top .fav-title,
+html[lang="en"] .detail-top.dl-top .detail-top-title,
+html[lang="en"] .dl-sec-head h2 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+html[lang="ur"] .topbar .hdr-title,
+html[lang="ur"] .home-page h2,
+html[lang="ur"] .bd2-title,
+html[lang="ur"] .bd2-head h2,
+html[lang="ur"] .bd-head h2,
+html[lang="ur"] .tab-head h1,
+html[lang="ur"] .fav-top .fav-title,
+html[lang="ur"] .detail-top.dl-top .detail-top-title {
+  letter-spacing: 0;
+  line-height: 1.65;
+}
+
+/* ---------- 2. Frosted Glass Shell (Top Bar & Floating Bottom Dock) ---------- */
+:root {
+  --shell-bg: rgba(255, 253, 248, 0.90);
+  --shell-bg: color-mix(in srgb, #ffffff 88%, var(--bg));
+  --shell-border: rgba(28, 25, 21, 0.085);
+  --shell-shadow: 0 10px 26px -14px rgba(28, 25, 21, 0.22), 0 1px 0 rgba(255, 255, 255, 0.7) inset;
+}
+
+[data-theme="dark"] {
+  --shell-bg: rgba(21, 27, 35, 0.88);
+  --shell-bg: color-mix(in srgb, #151b23 88%, transparent);
+  --shell-border: rgba(238, 243, 248, 0.09);
+  --shell-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+.topbar:not(.topbar-reader),
+:root .fav-top,
+:root .detail-top.dl-top,
+:root .detail-top.is-scrolled {
+  background: var(--shell-bg);
+  border: 1px solid var(--shell-border);
+  box-shadow: var(--shell-shadow);
+}
+
+.topbar .hdr-title {
+  font-size: 1.12rem;
+  font-weight: 700;
+}
+
+.bottom-nav {
+  height: 64px;
+  padding: 5px 6px;
+  border-radius: 32px;
+  background: var(--shell-bg);
+  border: 1px solid var(--shell-border);
+  box-shadow: var(--shell-shadow);
+}
+
+.nav-item {
+  color: var(--muted);
+  padding: 2px 2px 4px;
+  gap: 0;
+  transition: color 0.18s ease, transform 0.15s ease;
+}
+
+.nav-item[aria-current="page"] {
+  color: var(--accent);
+}
+
+.nav-ind::before {
+  top: 2px;
+  height: calc(100% - 4px);
+  width: min(78px, calc(100% - 6px));
+  border-radius: 23px;
+  background: rgba(13, 79, 69, 0.11);
+  background: color-mix(in srgb, var(--accent) 11%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(13, 79, 69, 0.22);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+[data-theme="dark"] .nav-ind::before {
+  background: rgba(124, 196, 250, 0.15);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(124, 196, 250, 0.26);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
+}
+
+/* ---------- 3. Home Screen: Continue Reading Hero & Editorial Shelves ---------- */
+:root .home-page .home-lead {
+  margin-top: 14px;
+  padding: 15px 16px;
+  gap: 15px;
+  border-radius: 24px;
+  background: #ffffff;
+  background: linear-gradient(135deg, #ffffff 0%, #f7f2e8 100%);
+  border: 1px solid #e3dacb;
+  border: 1px solid color-mix(in srgb, var(--gold) 24%, var(--border));
+  box-shadow: 0 10px 26px -16px rgba(28, 25, 21, 0.18), 0 2px 6px -2px rgba(28, 25, 21, 0.05);
+}
+
+[data-theme="dark"] .home-page .home-lead {
+  background: #151b23;
+  background: linear-gradient(135deg, #171e27 0%, #121820 100%);
+  border: 1px solid rgba(223, 196, 135, 0.20);
+  box-shadow: 0 16px 34px -16px rgba(0, 0, 0, 0.74), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+:root .home-page .lead-cover {
+  flex: 0 0 64px;
+  width: 64px;
+  border-radius: 11px;
+  box-shadow: 0 8px 18px -6px rgba(28, 25, 21, 0.34), inset 2px 0 0 rgba(255, 255, 255, 0.22);
+}
+
+[data-theme="dark"] .home-page .lead-cover {
+  box-shadow: 0 10px 22px -6px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+:root .home-page .lead-kicker {
+  color: var(--gold);
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+html[lang="ur"] .home-page .lead-kicker {
+  letter-spacing: 0;
+  font-size: 0.80rem;
+}
+
+:root .home-page .lead-title {
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+:root .home-page .lead-bar {
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(28, 25, 21, 0.10);
+  overflow: hidden;
+}
+
+[data-theme="dark"] .home-page .lead-bar {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+:root .home-page .lead-bar span {
+  background: var(--gold);
+  background: linear-gradient(90deg, var(--gold), #b9934d);
+  border-radius: 99px;
+}
+
+[data-theme="dark"] .home-page .lead-bar span {
+  background: var(--gold);
+  background: linear-gradient(90deg, #cba962, #e9d29c);
+}
+
+:root .home-page .lead-resume {
+  width: 46px;
+  height: 46px;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 8px 18px -6px rgba(13, 79, 69, 0.50);
+}
+
+[data-theme="dark"] .home-page .lead-resume {
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 8px 20px -6px rgba(124, 196, 250, 0.42);
+}
+
+/* Generous Swiss-style vertical rhythm between Home sections */
+.home-page .section,
+.home-page .home-shelf-section {
+  margin-top: 26px;
+}
+
+.home-page h2 {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+/* ---------- 4. Tactile Book Covers & In-Cover Progress Line ---------- */
+.book-card .cover,
+.card-cover,
+.detail-cover,
+.bd2-cover,
+.file-card-cover {
+  border-radius: var(--cover-r, 12px);
+  box-shadow:
+    0 10px 22px -12px rgba(28, 25, 21, 0.36),
+    0 2px 5px -1px rgba(28, 25, 21, 0.10),
+    0 0 0 1px rgba(28, 25, 21, 0.06);
+}
+
+[data-theme="dark"] .book-card .cover,
+[data-theme="dark"] .card-cover,
+[data-theme="dark"] .detail-cover,
+[data-theme="dark"] .bd2-cover,
+[data-theme="dark"] .file-card-cover {
+  box-shadow:
+    0 12px 26px -10px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Subtle book-spine sheen on typographic covers */
+.tcover::before {
+  box-shadow: inset 3px 0 6px -2px rgba(255, 255, 255, 0.20);
+}
+
+:root .home-page .card-cover > .read-line > i {
+  background: #f4d898;
+}
+
+:root .home-page .card-cover > .read-line.is-done > i {
+  background: #6ad2a0;
+}
+
+/* Keep Related Books rail cards clean & frameless (like Home shelf) with legible heart button */
+.bd-rail .file-card {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.bd-rail .file-card .favorite-btn {
+  background: rgba(20, 18, 14, 0.42);
+  color: #ffffff;
+}
+
+/* ---------- 5. Book Detail Screen (Warm Ivory + Midnight Glow + Clean Hairline Stats) ---------- */
+.bd2 .detail-ambient.is-ready {
+  opacity: 0.18;
+}
+
+[data-theme="dark"] .bd2 .detail-ambient.is-ready {
+  opacity: 0.28;
+  filter: saturate(1.15);
+}
+
+.bd2-hero {
+  gap: 20px;
+  padding-top: 6px;
+}
+
+:root .book-detail-page .bd2-cover {
+  --cover-r: 14px;
+  box-shadow:
+    0 16px 34px -14px rgba(28, 25, 21, 0.38),
+    0 3px 8px -2px rgba(28, 25, 21, 0.12),
+    0 0 0 1px rgba(28, 25, 21, 0.07);
+}
+
+[data-theme="dark"] .book-detail-page .bd2-cover {
+  box-shadow:
+    0 20px 44px -12px rgba(0, 0, 0, 0.85),
+    0 0 28px -6px rgba(223, 196, 135, 0.18),
+    0 0 0 1px rgba(255, 255, 255, 0.10);
+}
+
+.bd2-author {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+[data-theme="dark"] .bd2-author {
+  color: var(--gold);
+}
+
+/* Crisp Swiss hairline top & bottom borders on the 4-column metadata strip */
+.bd2-stats {
+  margin: 26px 0 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.bd2-stat + .bd2-stat {
+  border-inline-start: 1px solid var(--border);
+}
+
+.bd2-stat-v {
+  font-weight: 800;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.bd2-stat-l {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+/* Primary action pair: antique gold-outlined Download + Deep Emerald / Sky Read */
+.bd2-actions {
+  gap: 12px;
+  margin: 22px 0 0;
+}
+
+.bd2-btn {
+  min-height: 50px;
+  border-radius: 25px;
+  font-weight: 700;
+}
+
+.bd2-dl {
+  color: var(--gold);
+  background: rgba(158, 123, 59, 0.04);
+  border: 1.5px solid rgba(158, 123, 59, 0.44);
+}
+
+[data-theme="dark"] .bd2-dl {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.03);
+  border: 1.5px solid rgba(238, 243, 248, 0.22);
+}
+
+.bd2-dl.is-downloaded {
+  color: var(--accent);
+  background: rgba(13, 79, 69, 0.10);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: rgba(13, 79, 69, 0.24);
+  border-color: color-mix(in srgb, var(--accent) 24%, transparent);
+}
+
+.bd2-read {
+  color: var(--md-on-primary);
+  background: var(--md-primary);
+  box-shadow: 0 10px 22px -10px rgba(13, 79, 69, 0.52);
+}
+
+[data-theme="dark"] .bd2-read {
+  color: var(--md-on-primary);
+  background: var(--md-primary);
+  box-shadow: 0 10px 24px -10px rgba(124, 196, 250, 0.42);
+}
+
+.bd2-about {
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+}
+
+.bd2-head h2 {
+  font-size: 1.24rem;
+  font-weight: 800;
+}
+
+/* Book detail progress track uses scholarly gold */
+.bd-progress-bar span,
+.bd-progress .bar span,
+.file-card-prog span,
+.read-progress span {
+  background: var(--gold);
+}
+
+/* ---------- 6. Library, Search, Favorites & Cards ---------- */
+.search-pill {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 14px -10px rgba(28, 25, 21, 0.16);
+}
+
+[data-theme="dark"] .search-pill {
+  background: var(--surface);
+  border-color: rgba(238, 243, 248, 0.10);
+}
+
+.search-pill:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(13, 79, 69, 0.14);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.lb-chip,
+.chip,
+.fv-chip {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--muted);
+}
+
+.lb-chip[aria-pressed="true"],
+.lb-chip.active,
+.chip.active,
+.fv-chip[aria-pressed="true"],
+.fv-chip.active {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.mo-group,
+.dl-row,
+.lb-card,
+.book-row {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+}
+
+[data-theme="dark"] .mo-group,
+[data-theme="dark"] .dl-row,
+[data-theme="dark"] .lb-card,
+[data-theme="dark"] .book-row {
+  background: var(--surface);
+  border-color: rgba(238, 243, 248, 0.085);
+}
+
+.mo-group {
+  border-radius: 24px;
+}
+
+/* ---------- 7. Primary CTAs & Links ---------- */
+.cta-btn,
+.btn-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ---------- 8. Perf-Lite Guard (Android 10 / Low-RAM Phones) ---------- */
+.perf-lite .home-page .home-lead,
+.perf-lite .bottom-nav,
+.perf-lite .topbar:not(.topbar-reader),
+.perf-lite .book-card .cover,
+.perf-lite .card-cover,
+.perf-lite .detail-cover,
+.perf-lite .bd2-cover,
+.perf-lite .file-card-cover,
+.perf-lite .lead-resume,
+.perf-lite .bd2-read {
+  box-shadow: 0 2px 8px -4px rgba(0, 0, 0, 0.18) !important;
+}

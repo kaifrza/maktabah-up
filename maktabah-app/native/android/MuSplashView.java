@@ -22,12 +22,12 @@ import android.view.animation.DecelerateInterpolator;
 import android.view.animation.LinearInterpolator;
 
 /**
- * Modern, minimal, brand-cohesive native splash screen (v1.31).
+ * Modern, minimal, brand-cohesive native splash screen (v1.32).
  *
- * Matches Maktabah's exact Material 3 surface (#F5FAFF light / #0F1418 dark) and sapphire
- * launcher identity (#046492) so cold launch -> splash -> home transitions seamlessly with zero
- * color band flash. Renders at 60fps on Canvas with zero allocations in onDraw(), real bundled
- * Amiri typography via MuFonts, and responsive portrait + landscape layout.
+ * Matches Maktabah's Warm Scholarly Paper (#FAF7F1 light, Deep Emerald #0D4F45, Antique Gold #9E7B3B)
+ * and Midnight Study Slate (#0D1117 dark, Champagne Gold #DFC487) so cold launch -> splash -> home
+ * transitions seamlessly with zero color band flash. Renders at 60fps on Canvas with zero allocations
+ * in onDraw(), real bundled Amiri typography via MuFonts, and responsive portrait + landscape layout.
  */
 final class MuSplashView extends View {
 
@@ -155,23 +155,23 @@ final class MuSplashView extends View {
 
     private void applyThemeAndLang() {
         if (dark) {
-            bgSolid = 0xFF0F1418;
-            inkPrimary = 0xFFF1F5FA;
-            inkSecondary = 0xFF92CDFE;
-            inkMuted = 0xFF8C9EAE;
-            accentPrimary = 0xFF92CDFE;
-            accentGlow = 0xFF0B6FA4;
-            trackBg = 0x1FFFFFFF;
-            bismillahColor = 0xFFB8C7D6;
+            bgSolid = 0xFF0D1117;
+            inkPrimary = 0xFFEEF3F8;
+            inkSecondary = 0xFFDFC487;
+            inkMuted = 0xFF94A1B0;
+            accentPrimary = 0xFFDFC487;
+            accentGlow = 0xFF7CC4FA;
+            trackBg = 0x26DFC487;
+            bismillahColor = 0xFFB8C2CE;
         } else {
-            bgSolid = 0xFFF5FAFF;
-            inkPrimary = 0xFF101C26;
-            inkSecondary = 0xFF046492;
-            inkMuted = 0xFF5A6B7A;
-            accentPrimary = 0xFF046492;
-            accentGlow = 0xFF0B7EB5;
-            trackBg = 0x16046492;
-            bismillahColor = 0xFF53697B;
+            bgSolid = 0xFFFAF7F1;
+            inkPrimary = 0xFF1C1915;
+            inkSecondary = 0xFF9E7B3B;
+            inkMuted = 0xFF575148;
+            accentPrimary = 0xFF9E7B3B;
+            accentGlow = 0xFF0D4F45;
+            trackBg = 0x249E7B3B;
+            bismillahColor = 0xFF6B6154;
         }
         bgPaint.setColor(bgSolid);
         bismillahPaint.setColor(bismillahColor);
@@ -321,16 +321,16 @@ final class MuSplashView extends View {
         float shadowR = iconSize * 0.78f;
         shadowRect.set(iconCx - shadowR, shadowCy - shadowR * 0.72f, iconCx + shadowR, shadowCy + shadowR * 0.72f);
         shadowGrad = new RadialGradient(iconCx, shadowCy, shadowR,
-                new int[]{ dark ? 0x66000000 : 0x34044F75, dark ? 0x22000000 : 0x10044F75, 0x00000000 },
+                new int[]{ dark ? 0x6E000000 : 0x360D4F45, dark ? 0x24000000 : 0x120D4F45, 0x00000000 },
                 new float[]{ 0f, 0.55f, 1f }, Shader.TileMode.CLAMP);
         shadowPaint.setShader(shadowGrad);
 
-        // Sapphire icon gradient matching icon-512.png
+        // Scholarly Emerald (Light) & Midnight Slate-Sapphire (Dark) icon gradient
         iconGrad = new LinearGradient(
                 iconRect.left, iconRect.top,
                 iconRect.right, iconRect.bottom,
-                dark ? new int[]{ 0xFF0E8AC6, 0xFF056898, 0xFF03476A }
-                     : new int[]{ 0xFF0E88C3, 0xFF046492, 0xFF03486C },
+                dark ? new int[]{ 0xFF1B5C78, 0xFF103C54, 0xFF0A2538 }
+                     : new int[]{ 0xFF156B5E, 0xFF0D4F45, 0xFF07332C },
                 new float[]{ 0f, 0.52f, 1f }, Shader.TileMode.CLAMP);
         iconFillPaint.setShader(iconGrad);
 

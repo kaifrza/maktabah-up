@@ -59,7 +59,7 @@ final class MuDock extends LinearLayout {
     private final Cb cb;
     private final Str str;
     private final float d;
-    private int bg = 0xFFFFFFFF, fg = 0xFF1E2329, sub = 0xFF6D757F, chip = 0xFFEDEDE8, accent = 0xFF046492;
+    private int bg = 0xFFFAF7F1, fg = 0xFF1C1915, sub = 0xFF575148, chip = 0xFFEDE6D8, accent = 0xFF0D4F45;
 
     private final LinearLayout toolRow, optBox, panelBox, cards, items;
     private final ScrollView cardScroll;      // floating card layer; the activity places it next to the tray
@@ -896,7 +896,7 @@ final class MuDock extends LinearLayout {
     /** Small round mark with a diagonal line; pops in when straight-line mode is on. */
     private final class LineBadge extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private int fill = 0xFFFFFFFF, stroke = 0xFF046492;
+        private int fill = 0xFFFAF7F1, stroke = 0xFF0D4F45;
         private boolean shown = false;
 
         private final boolean curve;

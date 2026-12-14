@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="kr_widget_desc">Start a multi-window reading session</string>
-    <color name="kr_w_bg">#FFFFFFFF</color>
-    <color name="kr_w_fg">#FF1E2329</color>
-    <color name="kr_w_sub">#FF6D757F</color>
-    <color name="kr_w_btn">#FF046492</color>
+    <color name="kr_w_bg">#FFFAF7F1</color>
+    <color name="kr_w_fg">#FF1C1915</color>
+    <color name="kr_w_sub">#FF575148</color>
+    <color name="kr_w_btn">#FF0D4F45</color>
     <color name="kr_w_btn_fg">#FFFFFFFF</color>
-    <color name="kr_w_btn2">#FFEAEEF3</color>
+    <color name="kr_w_btn2">#FFEDE6D8</color>
 </resources>

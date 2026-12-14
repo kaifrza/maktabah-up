@@ -6,7 +6,7 @@ function resolve(theme) {
     : theme;
 }
 
-const BAR_COLORS = { dark: "#0f1418", light: "#f5faff" }; // = --md-surface in css/variables.css (and BG_* in MainActivity.java)
+const BAR_COLORS = { dark: "#0d1117", light: "#faf7f1" }; // = --md-surface in css/variables.css (and BG_* in MainActivity.java)
 
 // In the Android APK, colour the native window + status/navigation bars to match the theme
 // (otherwise a white strip shows around the WebView). No-op in browsers / SPCK preview.

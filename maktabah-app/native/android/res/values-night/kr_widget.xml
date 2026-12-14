@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="kr_w_bg">#FF171C21</color>
-    <color name="kr_w_fg">#FFE7EBF0</color>
-    <color name="kr_w_sub">#FF9DA5B1</color>
-    <color name="kr_w_btn">#FF92CDFE</color>
-    <color name="kr_w_btn_fg">#FF0E1218</color>
-    <color name="kr_w_btn2">#FF272E37</color>
+    <color name="kr_w_bg">#FF151B23</color>
+    <color name="kr_w_fg">#FFEEF3F8</color>
+    <color name="kr_w_sub">#FF94A1B0</color>
+    <color name="kr_w_btn">#FF7CC4FA</color>
+    <color name="kr_w_btn_fg">#FF07243A</color>
+    <color name="kr_w_btn2">#FF232B37</color>
 </resources>

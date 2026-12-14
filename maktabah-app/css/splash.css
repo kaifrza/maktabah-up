@@ -1,4 +1,6 @@
-/* Maktabah v1.31 — Modern Brand-Cohesive Splash Screen (Web / PWA fallback).
+/* Maktabah v1.32 — Flagship Scholarly Splash Screen (Web / PWA fallback).
+   Light: Warm Scholarly Paper (#FAF7F1) + Deep Emerald squircle + Antique Gold accent (#9E7B3B).
+   Dark : Midnight Study Slate (#0D1117) + Deep Emerald/Slate squircle + Champagne Gold accent (#DFC487).
    Native Android APK renders MuSplashView directly on Canvas (60fps) and sets html.native-splash. */
 
 html.native-splash #kr-splash {
@@ -6,14 +8,16 @@ html.native-splash #kr-splash {
 }
 
 #kr-splash {
-  --sp-bg: #f5faff;
-  --sp-ink: #101c26;
-  --sp-accent: #046492;
-  --sp-muted: #5a6b7a;
-  --sp-bismillah: #53697b;
-  --sp-track: rgba(4, 100, 146, 0.10);
-  --sp-glow: rgba(11, 126, 181, 0.085);
-  --sp-shadow: rgba(4, 79, 117, 0.24);
+  --sp-bg: #faf7f1;
+  --sp-ink: #1c1915;
+  --sp-accent: #0d4f45;
+  --sp-gold: #9e7b3b;
+  --sp-muted: #575148;
+  --sp-bismillah: #6b6154;
+  --sp-track: rgba(158, 123, 59, 0.16);
+  --sp-glow: rgba(13, 79, 69, 0.085);
+  --sp-shadow: rgba(13, 79, 69, 0.28);
+  --sp-mark-bg: linear-gradient(135deg, #156b5e 0%, #0d4f45 52%, #07332c 100%);
 
   position: fixed;
   inset: 0;
@@ -35,37 +39,43 @@ html.native-splash #kr-splash {
 
 @media (prefers-color-scheme: dark) {
   #kr-splash {
-    --sp-bg: #0f1418;
-    --sp-ink: #f1f5fa;
-    --sp-accent: #92cdfe;
-    --sp-muted: #8c9eae;
-    --sp-bismillah: #b8c7d6;
-    --sp-track: rgba(255, 255, 255, 0.12);
-    --sp-glow: rgba(11, 111, 164, 0.16);
-    --sp-shadow: rgba(0, 0, 0, 0.48);
+    --sp-bg: #0d1117;
+    --sp-ink: #eef3f8;
+    --sp-accent: #7cc4fa;
+    --sp-gold: #dfc487;
+    --sp-muted: #94a1b0;
+    --sp-bismillah: #b8c2ce;
+    --sp-track: rgba(223, 196, 135, 0.16);
+    --sp-glow: rgba(124, 196, 250, 0.13);
+    --sp-shadow: rgba(0, 0, 0, 0.56);
+    --sp-mark-bg: linear-gradient(135deg, #1b5c78 0%, #103c54 52%, #0a2538 100%);
   }
 }
 
 html[data-theme="dark"] #kr-splash {
-  --sp-bg: #0f1418;
-  --sp-ink: #f1f5fa;
-  --sp-accent: #92cdfe;
-  --sp-muted: #8c9eae;
-  --sp-bismillah: #b8c7d6;
-  --sp-track: rgba(255, 255, 255, 0.12);
-  --sp-glow: rgba(11, 111, 164, 0.16);
-  --sp-shadow: rgba(0, 0, 0, 0.48);
+  --sp-bg: #0d1117;
+  --sp-ink: #eef3f8;
+  --sp-accent: #7cc4fa;
+  --sp-gold: #dfc487;
+  --sp-muted: #94a1b0;
+  --sp-bismillah: #b8c2ce;
+  --sp-track: rgba(223, 196, 135, 0.16);
+  --sp-glow: rgba(124, 196, 250, 0.13);
+  --sp-shadow: rgba(0, 0, 0, 0.56);
+  --sp-mark-bg: linear-gradient(135deg, #1b5c78 0%, #103c54 52%, #0a2538 100%);
 }
 
 html[data-theme="light"] #kr-splash {
-  --sp-bg: #f5faff;
-  --sp-ink: #101c26;
-  --sp-accent: #046492;
-  --sp-muted: #5a6b7a;
-  --sp-bismillah: #53697b;
-  --sp-track: rgba(4, 100, 146, 0.10);
-  --sp-glow: rgba(11, 126, 181, 0.085);
-  --sp-shadow: rgba(4, 79, 117, 0.24);
+  --sp-bg: #faf7f1;
+  --sp-ink: #1c1915;
+  --sp-accent: #0d4f45;
+  --sp-gold: #9e7b3b;
+  --sp-muted: #575148;
+  --sp-bismillah: #6b6154;
+  --sp-track: rgba(158, 123, 59, 0.16);
+  --sp-glow: rgba(13, 79, 69, 0.085);
+  --sp-shadow: rgba(13, 79, 69, 0.28);
+  --sp-mark-bg: linear-gradient(135deg, #156b5e 0%, #0d4f45 52%, #07332c 100%);
 }
 
 #kr-splash.is-leaving,
@@ -79,10 +89,10 @@ html[data-theme="light"] #kr-splash {
   align-self: start;
   margin-top: clamp(14px, 4vh, 38px);
   font-family: "Amiri", "Noto Naskh Arabic", serif;
-  font-size: 0.96rem;
+  font-size: 0.98rem;
   font-weight: 400;
   color: var(--sp-bismillah);
-  opacity: 0.72;
+  opacity: 0.78;
   animation: ksFadeIn 0.56s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
 }
 
@@ -98,8 +108,8 @@ html[data-theme="light"] #kr-splash {
   width: 90px;
   height: 90px;
   border-radius: 24px;
-  background: linear-gradient(135deg, #0e88c3 0%, #046492 52%, #03486c 100%);
-  box-shadow: 0 14px 32px -6px var(--sp-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+  background: var(--sp-mark-bg);
+  box-shadow: 0 14px 32px -6px var(--sp-shadow), inset 0 0 0 1px rgba(255, 255, 255, 0.20);
   display: grid;
   place-items: center;
   animation: ksMarkIn 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -135,7 +145,7 @@ html[data-theme="light"] #kr-splash {
   font-weight: 600;
   letter-spacing: 0.30em;
   text-transform: uppercase;
-  color: var(--sp-accent);
+  color: var(--sp-gold);
 }
 
 .ks-footer {
@@ -163,7 +173,7 @@ html[data-theme="light"] #kr-splash {
   inset: 0;
   width: 54%;
   border-radius: inherit;
-  background: linear-gradient(90deg, transparent, var(--sp-accent), transparent);
+  background: linear-gradient(90deg, transparent, var(--sp-gold), transparent);
   animation: ksGlide 1.45s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
   will-change: transform;
 }

@@ -38,7 +38,7 @@ final class MuScrollHandle extends View {
     private final RectF r = new RectF(), r2 = new RectF();
     private final int slop;
 
-    private int theme = 0, accent = 0xFF046492;
+    private int theme = 0, accent = 0xFF0D4F45;
     private boolean left, compact;
     private float insetTop, insetBottom;
     private float frac = 0f, downY, grabDy;

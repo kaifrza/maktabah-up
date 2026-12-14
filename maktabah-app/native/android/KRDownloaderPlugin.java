@@ -932,7 +932,7 @@ public class KRDownloaderPlugin extends Plugin {
     // ------------------------------------------------------------------
     @PluginMethod
     public void setSystemBars(final PluginCall call) {
-        final String hex = call.getData().optString("color", "#f5faff");
+        final String hex = call.getData().optString("color", "#faf7f1");
         final boolean light = call.getData().optBoolean("light", true);
         if (getActivity() == null) {
             call.resolve();

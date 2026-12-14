@@ -91,8 +91,8 @@ public class MainActivity extends BridgeActivity {
             });
             // Start with colours matching the current theme; the web layer re-syncs on every theme change.
             boolean night = resolveSavedDark();
-            srl.setProgressBackgroundColorSchemeColor(night ? Color.parseColor("#1b2025") : Color.WHITE);
-            srl.setColorSchemeColors(night ? Color.parseColor("#92cdfe") : Color.parseColor("#046492"));
+            srl.setProgressBackgroundColorSchemeColor(night ? Color.parseColor("#151b23") : Color.WHITE);
+            srl.setColorSchemeColors(night ? Color.parseColor("#7cc4fa") : Color.parseColor("#0d4f45"));
             ptr = srl;
         } catch (Throwable ignored) { }
     }
@@ -114,8 +114,8 @@ public class MainActivity extends BridgeActivity {
     }
 
     // Must match --bg in css/variables.css
-    static final int BG_LIGHT = Color.parseColor("#f5faff");
-    static final int BG_DARK = Color.parseColor("#0f1418");
+    static final int BG_LIGHT = Color.parseColor("#faf7f1");
+    static final int BG_DARK = Color.parseColor("#0d1117");
 
     private boolean resolveSavedDark() {
         boolean sysNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)

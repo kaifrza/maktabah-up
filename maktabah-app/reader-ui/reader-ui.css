@@ -20,33 +20,33 @@
 
 /* ---------- looks ---------- */
 #app, #app[data-th="0"] {
-  --fg: #181c20; --sub: #56606a; --sheet: #ffffff; --chip: #e9eef4; --chip2: #dee3e9; --line: rgba(24, 28, 32, .10);
-  --accent: #046492; --on-accent: #ffffff; --accent-soft: rgba(4, 100, 146, .14); --danger: #ba1a1a;
-  --glass-top: rgba(255, 255, 255, .95); --glass-bot: rgba(247, 250, 253, .93);
-  --glass-ring: rgba(255, 255, 255, .8); --glass-edge: rgba(18, 33, 45, .09);
-  --glass-shadow: 0 12px 30px -8px rgba(18, 33, 45, .26), 0 2px 8px rgba(18, 33, 45, .10);
-  --scrim: rgba(6, 10, 14, .50); --toast: #2d3135; --toast-fg: #ecf1f7; --toast-act: #92cdfe;
-  --cover: #eef2f6;
+  --fg: #1c1915; --sub: #575148; --sheet: #faf7f1; --chip: #ede6d8; --chip2: #e3dac8; --line: rgba(28, 25, 21, .10);
+  --accent: #0d4f45; --on-accent: #ffffff; --accent-soft: rgba(13, 79, 69, .14); --danger: #b42318;
+  --glass-top: rgba(255, 253, 249, .96); --glass-bot: rgba(248, 244, 236, .94);
+  --glass-ring: rgba(255, 255, 255, .82); --glass-edge: rgba(28, 25, 21, .10);
+  --glass-shadow: 0 12px 30px -8px rgba(28, 25, 21, .22), 0 2px 8px rgba(28, 25, 21, .08);
+  --scrim: rgba(18, 14, 10, .48); --toast: #2c2823; --toast-fg: #f4efe5; --toast-act: #dfc487;
+  --cover: #f0e9dc;
   color-scheme: light;
 }
 #app[data-th="1"] {
   --fg: #2b2418; --sub: #7a6d55; --sheet: #f6eedb; --chip: #e9dfc6; --chip2: #dfd2b3; --line: rgba(43, 36, 24, .13);
-  --accent: #046492; --on-accent: #ffffff; --accent-soft: rgba(4, 100, 146, .15); --danger: #a8201a;
+  --accent: #0d4f45; --on-accent: #ffffff; --accent-soft: rgba(13, 79, 69, .15); --danger: #a8201a;
   --glass-top: rgba(247, 240, 222, .96); --glass-bot: rgba(240, 231, 208, .94);
   --glass-ring: rgba(255, 252, 240, .7); --glass-edge: rgba(70, 52, 20, .13);
-  --glass-shadow: 0 12px 30px -8px rgba(70, 52, 20, .30), 0 2px 8px rgba(70, 52, 20, .12);
-  --scrim: rgba(24, 16, 4, .50); --toast: #3a3120; --toast-fg: #f6eedb; --toast-act: #a9d1fe;
+  --glass-shadow: 0 12px 30px -8px rgba(70, 52, 20, .28), 0 2px 8px rgba(70, 52, 20, .12);
+  --scrim: rgba(24, 16, 4, .50); --toast: #3a3120; --toast-fg: #f6eedb; --toast-act: #dfc487;
   --cover: #ede3ca;
   color-scheme: light;
 }
 #app[data-th="2"] {
-  --fg: #dee3e9; --sub: #a3acb7; --sheet: #181c20; --chip: #262a2f; --chip2: #31353a; --line: rgba(255, 255, 255, .10);
-  --accent: #92cdfe; --on-accent: #00344f; --accent-soft: rgba(146, 205, 254, .17); --danger: #ffb4ab;
-  --glass-top: rgba(40, 46, 53, .96); --glass-bot: rgba(26, 31, 36, .95);
-  --glass-ring: rgba(255, 255, 255, .16); --glass-edge: rgba(0, 0, 0, .40);
-  --glass-shadow: 0 14px 34px -8px rgba(0, 0, 0, .70), 0 2px 8px rgba(0, 0, 0, .35);
-  --scrim: rgba(0, 0, 0, .62); --toast: #dee3e9; --toast-fg: #2d3135; --toast-act: #046492;
-  --cover: #1f252b;
+  --fg: #eef3f8; --sub: #94a1b0; --sheet: #151b23; --chip: #1e2631; --chip2: #283240; --line: rgba(238, 243, 248, .10);
+  --accent: #7cc4fa; --on-accent: #07243a; --accent-soft: rgba(124, 196, 250, .17); --danger: #ffb4ab;
+  --glass-top: rgba(30, 38, 49, .96); --glass-bot: rgba(18, 24, 32, .95);
+  --glass-ring: rgba(255, 255, 255, .14); --glass-edge: rgba(0, 0, 0, .44);
+  --glass-shadow: 0 14px 34px -8px rgba(0, 0, 0, .74), 0 2px 8px rgba(0, 0, 0, .38);
+  --scrim: rgba(0, 0, 0, .64); --toast: #eef3f8; --toast-fg: #1b222c; --toast-act: #0d4f45;
+  --cover: #1b222c;
   color-scheme: dark;
 }
 

@@ -1,0 +1,19 @@
+Maktabah v1.32 — Flagship UI Upgrade (Warm Scholarly Paper + Midnight Study Slate & Gold)
+
+1. Flagship Light Theme — Warm Scholarly Paper
+   - Archival ivory paper canvas (#FAF7F1), crisp white elevated cards (#FFFFFF), warm cream panels (#F4EFE5 / #EDE6D8), rich espresso ink (#1C1915).
+   - Deep scholarly emerald primary actions (#0D4F45) paired with antique brass gold (#9E7B3B) progress indicators and subtle highlights.
+   - Editorial serif display headings (Noto Serif) in English mode; crisp Noto Naskh Arabic & Amiri typography in Urdu RTL mode.
+
+2. Flagship Dark Theme — Midnight Study Slate & Champagne Gold
+   - Matte obsidian canvas (#0D1117), elevated slate surfaces (#151B23 / #1B222C), crisp off-white typography (#EEF3F8).
+   - Luminous sky-blue primary actions (#7CC4FA) paired with muted champagne gold (#DFC487) progress bars and ambient Book Detail cover glow.
+
+3. Architectural Layout & Component Polish
+   - Upgraded Continue Reading hero card with gold progress track and tactile cover shadow.
+   - Book Detail screen enhanced with hairline-bounded 4-column metadata strip, warm gold-outlined Download CTA, and solid Deep Emerald / Sky Read CTA.
+   - Refined frosted floating top bar and full-item pill bottom dock across Home, Library, Search, Favorites, and More.
+   - Updated More screen theme preview tiles to accurately showcase Warm Scholarly Paper & Midnight Study Slate.
+
+4. Native Android & Splash Parity
+   - Synced native Canvas splash (MuSplashView), cold-launch window colors (setup_splash.py), MainActivity window & pull-to-refresh colors, kr_colors.xml, widget colors, reader-ui.css, MuReaderActivity, MuMultiActivity, MuBookPicker, MuDock, and MuScrollHandle.

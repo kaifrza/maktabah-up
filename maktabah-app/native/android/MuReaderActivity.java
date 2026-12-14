@@ -582,9 +582,9 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
     }
 
     private int statusBarColor() {
-        if (theme == 2) return 0xFF14191F;
+        if (theme == 2) return 0xFF0D1117;
         if (theme == 1) return 0xFFEFE6D2;
-        return 0xFFF4F7FA;
+        return 0xFFFAF7F1;
     }
 
     private void updateStatusScrim() {
