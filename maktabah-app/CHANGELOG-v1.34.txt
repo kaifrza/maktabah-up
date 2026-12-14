@@ -1,30 +1,18 @@
-Maktabah v1.34 — Flagship Cohesive Personal Library Layout
-==========================================================
-
-1. Instant Above-the-Fold Books (Zero Redundant Clutter)
-   - Removed redundant Continue Reading chrome (which lives on Home) and kept
-     compact, sleek Source Filter Chips (with micro-icons and live counts) so
-     your books appear immediately upon opening Library.
-
-2. Precision Utility Bar & 3-Way View Switcher
-   - Swiss hairline utility bar displaying tabular book count + total storage,
-     upgraded 4-mode touch-scrubbable Sort menu (Newest, Recently Read, Name,
-     Size), and a 3-way segmented view switcher:
-       * 2-Column Editorial Showcase (generous 2:3 covers, crisp Urdu titles)
-       * 3-Column Compact Grid (clean scaled typeset covers, Apple Books rhythm)
-       * Scholarly List (elevated rounded card group, Home-matched mini open-book
-         emblems, exact Page X / Y progress + storage size)
-
-3. Home-Matched In-Cover Reading Progress
-   - Replaced floating progress gaps and corner badges with sleek bottom-edge
-     in-cover antique-gold progress bars matching Home's signature cover craft.
-
-Files added/modified:
-  - maktabah-app/js/features/library-model.js
-  - maktabah-app/js/features/library-model.test.mjs
-  - maktabah-app/js/features/library-screen.js
-  - maktabah-app/css/library-v134.css
-  - maktabah-app/js/utils/icons.js (grid2 icon)
-  - maktabah-app/index.html
-  - maktabah-app/js/features/download-manager.js (BUILD_TAG -> v1.34)
-  - maktabah-app/CHANGELOG-v1.34.txt
+Maktabah v1.34 — Library Screen Flagship Hybrid Redesign
+========================================================
+1. Quiet Monograph Header & Collapsible Search:
+   - Search icon moved into the top bar alongside Multi-Window and Downloads,
+     expanding smoothly on tap so books immediately claim the top of the screen.
+2. Zero-Pill Editorial Underline Source Tabs:
+   - Clean unboxed source tabs (All, Maktabah, WhatsApp, Downloads, Documents,
+     Telegram) with subtle tabular counts and a crisp emerald/sky indicator line.
+3. Physical Hardcover Spine Craft (RTL & LTR Native):
+   - Realistic vertical book-binding spine groove along the reading-start edge
+     (right edge in Urdu RTL, left edge in English LTR) with soft paper shadows.
+4. 3-Way View Switcher & 4-Mode Sort:
+   - 2-Column Showcase (inline scrim + brushed antique-gold % progress bar).
+   - 3-Column Quiet Monograph Shelf (6 full books above the fold + fine gold
+     under-cover progress bar).
+   - Scholarly Hairline Index List (Obsidian Atelier style: inset hairlines,
+     full title/author/metadata + brushed-gold progress line & tabular page count).
+   - 4-mode touch-scrubbable Sort menu including Recently Read.

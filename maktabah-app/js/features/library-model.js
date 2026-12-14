@@ -54,7 +54,7 @@ export function progressInfo(item, progressMap = {}) {
   const p = key ? progressMap?.[key] : null;
   if (!p || typeof p !== "object") return { started: false, done: false, page: 0, total: Number(item?.pages) || 0, pct: 0, updatedAt: 0 };
   const page = Math.max(0, Number(p.page) || 0);
-  const total = Math.max(0, Number(p.totalPages) || Number(item?.pages) || 0);
+  const total = Math.max(0, Number(p.totalPages) || Number(p.total) || Number(item?.pages) || 0);
   let rawPct = total > 0 && page > 0 ? (page / total) * 100 : (Number(p.percent) || 0);
   if (!(rawPct > 0)) return { started: false, done: false, page, total, pct: 0, updatedAt: Date.parse(p.updatedAt || "") || 0 };
   const pct = Math.min(100, rawPct < 3 ? 3 : rawPct);

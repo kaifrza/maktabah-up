@@ -1,145 +1,181 @@
-/* ==========================================================================
-   Maktabah v1.34 — Flagship Personal Library Layout
-   Cohesive with Home (in-cover gold progress, clean mini emblems),
-   Book Detail (Swiss hairlines), and More (elevated rounded list groups).
-   Warm Scholarly Paper (Light) & Midnight Study Slate (Dark).
-   ========================================================================== */
+/* ============================================================================
+   Maktabah Library v1.34 — Flagship Hybrid
+   Quiet Monograph (Collapsible Search + Editorial Underline Tabs + Spine Covers)
+   × Obsidian Atelier (Scholarly Hairline Index Rows + Exact Page Progress)
+   × Sunlit Studio (2-Col / 3-Col / Index 3-Way Switcher + Inline Scrim Progress)
+   ============================================================================ */
 
+/* ---------- 0. Page Rhythm & Header Search Action ---------- */
 .library-page .lib-page {
-  display: flex;
-  flex-direction: column;
+  padding-top: 2px;
 }
 
-.library-page .lb-search {
-  height: 48px;
+.hdr-act.is-active {
+  color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent) 13%, transparent);
+}
+[data-theme="dark"] .hdr-act.is-active {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
 }
 
-/* ---------- 1. Sleek Source Filter Chips (Icon + Label + Quiet Count) ---------- */
-.library-page .lb-sticky {
-  margin: 10px 0 0;
-}
-
-.library-page .lb-chips {
+/* ---------- 1. Collapsible Search Bar (Quiet Monograph) ---------- */
+.lb-search-wrap {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin: 0 -14px;
-  padding: 2px 14px 4px;
+  gap: 10px;
+  margin: 4px 0 12px;
+  animation: lbSearchIn .18s cubic-bezier(.16, 1, .3, 1);
+}
+.lb-search-wrap[hidden] {
+  display: none !important;
+}
+@keyframes lbSearchIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.library-page .lb-search {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  height: 44px;
+}
+.lb-search-cancel {
+  flex: none;
+  height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--accent-2);
+  font-size: .88rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity .15s ease;
+}
+.lb-search-cancel:active { opacity: .65; }
+[data-theme="dark"] .lb-search-cancel {
+  color: var(--accent);
+}
+
+/* ---------- 2. Zero-Pill Editorial Underline Source Tabs ---------- */
+.library-page .lb-sticky {
+  margin-top: 2px;
+}
+
+.lb-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 22px;
   overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
   scrollbar-width: none;
+  margin: 0 -16px 4px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
   -webkit-overflow-scrolling: touch;
 }
-.library-page .lb-chips[hidden] {
-  display: none;
-}
-.library-page .lb-chips::-webkit-scrollbar {
-  display: none;
-}
-@media (min-width: 760px) {
-  .library-page .lb-chips {
-    margin-inline: 0;
-    padding-inline: 0;
-  }
-}
+.lb-tabs::-webkit-scrollbar { display: none; }
+.lb-tabs[hidden] { display: none !important; }
 
-.library-page .lb-chip {
-  flex: 0 0 auto;
-  height: 36px;
-  padding: 0 13px;
+.lb-tab {
+  position: relative;
+  flex: none;
   display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  align-items: baseline;
+  gap: 5px;
+  min-height: 42px;
+  padding: 9px 0 11px;
+  border: 0;
+  background: transparent;
   color: var(--muted);
-  font: inherit;
-  font-size: .83rem;
-  font-weight: 700;
+  font-size: .92rem;
+  font-weight: 600;
+  line-height: 1.25;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color .16s ease, color .16s ease, border-color .16s ease, transform .13s ease;
+  transition: color .16s ease, opacity .14s ease;
 }
-[data-theme="dark"] .library-page .lb-chip {
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
+.lb-tab:active { opacity: .7; }
+.lb-tab:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -2px;
+  border-radius: 6px;
 }
-.library-page .lb-chip:active {
-  transform: scale(.96);
-}
-.library-page .lb-chip-ico {
-  display: inline-flex;
-  align-items: center;
-  opacity: .84;
-}
-.library-page .lb-chip-ico .ico {
-  font-size: .96rem;
-}
-.library-page .lb-chip-num {
-  font-size: .74rem;
-  font-weight: 750;
-  opacity: .62;
+.lb-tab-num {
+  font-size: .78rem;
+  font-weight: 600;
+  opacity: .64;
   font-variant-numeric: tabular-nums;
 }
-
-.library-page .lb-chip.active,
-.library-page .lb-chip[aria-checked="true"] {
+.lb-tab.active {
+  color: var(--accent-2);
+  font-weight: 800;
+}
+.lb-tab.active .lb-tab-num {
+  opacity: .9;
+  font-weight: 700;
+}
+.lb-tab.active::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2.5px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent-2);
+}
+[data-theme="dark"] .lb-tab.active {
+  color: var(--accent);
+}
+[data-theme="dark"] .lb-tab.active::after {
   background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent, #fff);
-  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--accent) 75%, transparent);
-}
-.library-page .lb-chip.active .lb-chip-ico,
-.library-page .lb-chip[aria-checked="true"] .lb-chip-ico {
-  opacity: 1;
-}
-.library-page .lb-chip.active .lb-chip-num,
-.library-page .lb-chip[aria-checked="true"] .lb-chip-num {
-  opacity: .82;
 }
 
-/* ---------- 2. Precision Utility Bar (Swiss Hairline Divider) ---------- */
+/* ---------- 3. Swiss Utility Row (Count + Sort + 3-Way Switcher) ---------- */
 .library-page .lb-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
   min-height: 44px;
   margin: 4px 0 0;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--border);
+  padding: 2px 0;
+  border-bottom: 0;
 }
 .library-page .lb-bar.is-bare {
-  border-bottom: 0;
-  padding-bottom: 0;
+  min-height: 0;
+  padding: 0;
 }
 .library-page .lb-status {
-  font-size: .8rem;
-  font-weight: 650;
+  font-size: .81rem;
+  font-weight: 600;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .lb-controls {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   flex: none;
 }
-.lb-bar.is-bare .lb-controls {
-  display: none;
-}
+.lb-bar.is-bare .lb-controls { display: none; }
 
 .library-page .lb-sortbtn {
   height: 36px;
-  padding: 0 8px 0 10px;
+  padding: 0 5px 0 6px;
   font-size: .83rem;
-  font-weight: 750;
-  color: var(--accent-2);
+  font-weight: 700;
+  color: var(--ink);
+}
+.library-page .lb-sortbtn .ico {
+  color: var(--muted);
 }
 [data-theme="dark"] .library-page .lb-sortbtn {
-  color: var(--accent);
+  color: var(--ink);
 }
 
 .lb-views {
@@ -147,13 +183,13 @@
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border-radius: 13px;
+  border-radius: 12px;
   background: var(--surface-2);
   border: 1px solid var(--border);
 }
 .lb-vbtn {
-  width: 34px;
-  height: 32px;
+  width: 32px;
+  height: 30px;
   padding: 0;
   border: 0;
   border-radius: 9px;
@@ -164,16 +200,12 @@
   cursor: pointer;
   transition: background-color .16s ease, color .16s ease, transform .12s ease, box-shadow .16s ease;
 }
-.lb-vbtn:active {
-  transform: scale(.92);
-}
+.lb-vbtn:active { transform: scale(.92); }
 .lb-vbtn:focus-visible {
-  outline: 2.5px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
   outline-offset: 1px;
 }
-.library-page .lb-vbtn .ico {
-  font-size: 1.08rem;
-}
+.library-page .lb-vbtn .ico { font-size: 1.05rem; }
 .lb-vbtn.is-on {
   background: var(--surface);
   color: var(--accent-2);
@@ -186,50 +218,47 @@
 }
 
 .library-page .lb-section {
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
-/* ---------- 3. Home-Matched In-Cover Reading Progress ---------- */
-.lb-cov-prog {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  z-index: 4;
-  padding: 20px 10px 9px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  background: linear-gradient(to top, rgba(10, 12, 16, .62) 0%, rgba(10, 12, 16, .18) 60%, transparent 100%);
-  pointer-events: none;
-}
-.lb-cov-pct {
-  font-size: .68rem;
-  font-weight: 800;
-  line-height: 1;
-  color: rgba(255, 252, 245, .94);
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, .55);
-}
-.lb-cov-track {
-  display: block;
-  width: 100%;
-  height: 3.5px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .30);
+/* ---------- 4. Physical Hardcover Spine Lighting (RTL & LTR Native) ---------- */
+.library-page .lb-spine {
+  position: relative;
   overflow: hidden;
 }
-.lb-cov-track > i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: #f4d898;
+/* Tactile vertical spine binding highlight & groove along reading-start edge */
+.library-page .lb-spine::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 14px;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, .20) 0%,
+    rgba(255, 255, 255, .04) 24%,
+    rgba(0, 0, 0, .28) 42%,
+    rgba(255, 255, 255, .14) 54%,
+    transparent 100%
+  );
 }
-.lb-cov-prog.is-done .lb-cov-track > i {
-  background: #6ad2a0;
+[dir="rtl"] .library-page .lb-spine::before {
+  background: linear-gradient(
+    to left,
+    rgba(255, 255, 255, .20) 0%,
+    rgba(255, 255, 255, .04) 24%,
+    rgba(0, 0, 0, .28) 42%,
+    rgba(255, 255, 255, .14) 54%,
+    transparent 100%
+  );
+}
+.library-page .cover.is-mini.lb-spine::before {
+  width: 9px;
 }
 
-/* ---------- 4. Frameless Tactile Book Cards (2-Col Editorial & 3-Col Grid) ---------- */
+/* ---------- 5. Frameless Hardcover Cards (2-Col Editorial & 3-Col Shelf) ---------- */
 .library-page .file-card {
   border: 0;
   border-radius: 0;
@@ -246,116 +275,255 @@
   inset-inline-end: 7px;
   width: 28px;
   height: 28px;
-  background: rgba(15, 19, 24, .46);
+  z-index: 5;
+  background: rgba(12, 16, 22, .44);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 .library-page .file-card .file-more .ico {
-  font-size: 1.05rem;
+  font-size: 1.02rem;
 }
 
-/* 2-Column Editorial Showcase (Default) */
+/* 5A. 2-Column Luxury Showcase (Default — Sunlit Studio × Quiet Monograph) */
 .file-editorial {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 22px 15px;
+  gap: 24px 16px;
 }
-@media (min-width: 600px) {
-  .file-editorial {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px 16px;
-  }
+.file-editorial .file-card-cover {
+  border-radius: 10px 12px 12px 10px;
+  box-shadow:
+    0 2px 4px rgba(24, 20, 14, .10),
+    0 12px 24px -8px rgba(24, 20, 14, .22);
 }
-@media (min-width: 900px) {
-  .file-editorial {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 26px 18px;
-  }
+[dir="rtl"] .file-editorial .file-card-cover {
+  border-radius: 12px 10px 10px 12px;
 }
-@media (min-width: 1180px) {
-  .file-editorial {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
+[data-theme="dark"] .file-editorial .file-card-cover {
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, .42),
+    0 14px 28px -8px rgba(0, 0, 0, .72);
 }
-
-.file-card.is-editorial .file-card-cover {
-  --cover-r: 14px;
+.file-editorial .file-card-title {
+  margin-top: 10px;
+  font-size: .95rem;
+  font-weight: 750;
+  line-height: 1.38;
+  color: var(--ink);
+  -webkit-line-clamp: 2;
 }
-.file-card.is-editorial .file-card-title {
-  margin-top: 9px;
-  font-size: .93rem;
-  font-weight: 760;
-  line-height: 1.5;
+[dir="rtl"] .file-editorial .file-card-title {
+  line-height: 1.54;
 }
-.file-card-sub {
-  margin-top: 1px;
+.file-editorial .file-card-sub {
+  margin-top: 2px;
   font-size: .78rem;
-  line-height: 1.48;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.file-card.is-editorial .file-card-meta {
+.file-editorial .file-card-meta {
   margin-top: 2px;
   font-size: .73rem;
+  color: var(--muted);
+  opacity: .84;
   font-variant-numeric: tabular-nums;
 }
 
-/* 3-Column Compact Grid (Apple Books proportion + clean typeset scale) */
+/* Inline bottom scrim + brushed antique-gold progress bar (2-Col Showcase) */
+.lb-cov-prog {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 4;
+  padding: 18px 10px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(to top, rgba(8, 10, 14, .76) 0%, rgba(8, 10, 14, .32) 55%, transparent 100%);
+  pointer-events: none;
+}
+.lb-cov-track {
+  flex: 1;
+  display: block;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .28);
+  overflow: hidden;
+}
+.lb-cov-track > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #e2c27d;
+}
+.lb-cov-prog.is-done .lb-cov-track > i {
+  background: #6ad2a0;
+}
+.lb-cov-pct {
+  flex: none;
+  font-size: .68rem;
+  font-weight: 750;
+  line-height: 1;
+  color: rgba(255, 252, 245, .92);
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, .55);
+}
+
+/* 5B. 3-Column Quiet Monograph Shelf (6 Books Above the Fold) */
 .library-page .file-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px 12px;
-  padding-top: 0;
+}
+@media (min-width: 560px) {
+  .library-page .file-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .file-editorial { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 820px) {
+  .library-page .file-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .file-editorial { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 .library-page .file-grid .file-card-cover {
-  --cover-r: 12px;
+  border-radius: 7px 9px 9px 7px;
+  box-shadow:
+    0 2px 4px rgba(24, 20, 14, .10),
+    0 10px 18px -7px rgba(24, 20, 14, .22);
+}
+[dir="rtl"] .library-page .file-grid .file-card-cover {
+  border-radius: 9px 7px 7px 9px;
+}
+[data-theme="dark"] .library-page .file-grid .file-card-cover {
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, .44),
+    0 10px 20px -6px rgba(0, 0, 0, .74);
 }
 .library-page .file-grid .file-card-title {
   margin-top: 7px;
-  font-size: .83rem;
-  font-weight: 740;
-  line-height: 1.48;
+  font-size: .81rem;
+  font-weight: 700;
+  line-height: 1.36;
+  color: var(--ink);
+  -webkit-line-clamp: 2;
 }
+[dir="rtl"] .library-page .file-grid .file-card-title {
+  line-height: 1.5;
+}
+.library-page .file-grid .file-card-sub,
 .library-page .file-grid .file-card-meta {
-  margin-top: 1px;
+  margin-top: 2px;
   font-size: .71rem;
-  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.library-page .file-grid .lb-cov-prog {
-  padding: 14px 7px 7px;
+/* Whisper-thin antique-gold progress bar cleanly beneath the hardcover (Option 1 Quiet Monograph) */
+.lb-under-prog {
+  display: block;
+  width: 100%;
+  height: 2.5px;
+  margin-top: 7px;
+  border-radius: 999px;
+  background: rgba(28, 25, 21, .14);
+  overflow: hidden;
 }
-.library-page .file-grid .tcover {
-  padding: 10px 8px;
+[data-theme="dark"] .lb-under-prog {
+  background: rgba(255, 255, 255, .17);
 }
-.library-page .file-grid .tcover .tc-title {
-  font-size: .72rem;
-  line-height: 1.42;
+.lb-under-prog > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #b58d46;
 }
-.library-page .file-grid .tcover .tc-author {
-  font-size: .60rem;
+[data-theme="dark"] .lb-under-prog > i {
+  background: #dfc487;
+}
+.lb-under-prog.is-done > i {
+  background: #1f8a5b;
+}
+[data-theme="dark"] .lb-under-prog.is-done > i {
+  background: #6ad2a0;
 }
 
-/* ---------- 5. Scholarly List View (Cohesive with Home rows & More groups) ---------- */
+/* Scale typesetCover typography neatly for 3-col shelf */
+.library-page .file-grid .tcover { padding: 12% 10%; }
+.library-page .file-grid .tcover .tc-title {
+  font-size: clamp(.68rem, 2.7vw, .84rem);
+  line-height: 1.38;
+}
+.library-page .file-grid .tcover .tc-author {
+  font-size: clamp(.56rem, 2.1vw, .68rem);
+}
+.library-page .file-grid .tcover .tc-rule { margin: 6% 0; width: 22px; }
+.library-page .file-grid .file-more {
+  top: 5px;
+  inset-inline-end: 5px;
+  width: 24px;
+  height: 24px;
+}
+.library-page .file-grid .file-more .ico { font-size: .9rem; }
+
+/* ---------- 6. Scholarly Hairline Index List (Option 2 Obsidian Atelier) ---------- */
 .library-page .file-list {
-  border-radius: 22px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+.library-page .file-row {
+  position: relative;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.library-page .file-row + .file-row::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline-start: 68px;
+  inset-inline-end: 0;
+  height: 1px;
+  background: var(--border);
+  pointer-events: none;
 }
 .library-page .file-row .file-main {
-  padding: 12px 14px;
-  padding-inline: 14px 4px;
+  padding: 14px 0;
   gap: 14px;
+  align-items: center;
+}
+.library-page .file-row:first-child .file-main {
+  padding-top: 6px;
+}
+.library-page .file-row .file-main:active {
+  background: transparent;
+  opacity: .72;
 }
 .library-page .file-row .file-thumb {
-  flex: 0 0 52px;
-  width: 52px;
-  aspect-ratio: 2 / 3;
+  width: 54px;
+  height: 80px;
+  flex: none;
+  border-radius: 6px 8px 8px 6px;
+  box-shadow:
+    0 2px 4px rgba(24, 20, 14, .12),
+    0 8px 14px -6px rgba(24, 20, 14, .22);
 }
-.library-page .file-row .cover.is-mini {
-  --cover-r: 9px;
+[dir="rtl"] .library-page .file-row .file-thumb {
+  border-radius: 8px 6px 6px 8px;
 }
-/* Match Home B2: tiny 52px typeset list covers show crisp open-book mark instead of cramped text */
+[data-theme="dark"] .library-page .file-row .file-thumb {
+  box-shadow:
+    0 2px 5px rgba(0, 0, 0, .45),
+    0 8px 16px -6px rgba(0, 0, 0, .75);
+}
+
+/* Home-matched embossed mini open-book mark on 54px list covers */
 .library-page .file-row .cover.is-mini .tc-title,
 .library-page .file-row .cover.is-mini .tc-rule,
 .library-page .file-row .cover.is-mini .tc-author {
@@ -367,54 +535,116 @@
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 46%;
-  aspect-ratio: 1;
-  border-radius: 0;
+  width: 24px;
+  height: 24px;
   background: rgba(255, 255, 255, .88);
-  box-shadow: none;
-  opacity: 1;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 4 16 16'%3E%3Cpath d='M11.5 6.4C10.2 5.5 8.2 5.2 4.8 5.5V17.7C8.2 17.4 10.2 17.7 11.5 18.6Z'/%3E%3Cpath d='M12.5 6.4C13.8 5.5 15.8 5.2 19.2 5.5V17.7C15.8 17.4 13.8 17.7 12.5 18.6Z'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 4 16 16'%3E%3Cpath d='M11.5 6.4C10.2 5.5 8.2 5.2 4.8 5.5V17.7C8.2 17.4 10.2 17.7 11.5 18.6Z'/%3E%3Cpath d='M12.5 6.4C13.8 5.5 15.8 5.2 19.2 5.5V17.7C15.8 17.4 13.8 17.7 12.5 18.6Z'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.library-page .file-row + .file-row::before {
-  inset-inline: 80px 0;
-}
-.library-page .file-title {
-  font-size: .95rem;
-  font-weight: 760;
-  line-height: 1.5;
-}
-.library-page .file-prog-txt {
-  font-size: .77rem;
-  font-weight: 680;
-  line-height: 1.5;
-  color: var(--accent-2);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-[data-theme="dark"] .library-page .file-prog-txt {
-  color: var(--gold, #DFC487);
-}
-.library-page .file-row .read-line {
-  margin-top: 6px;
-  height: 3.5px;
-}
-.library-page .file-row .read-line > i {
-  background: linear-gradient(90deg, var(--accent), var(--gold, #9E7B3B));
-}
-[dir="rtl"] .library-page .file-row .read-line > i {
-  background: linear-gradient(270deg, var(--accent), var(--gold, #9E7B3B));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 5.5c2.8 0 5.4.5 8 2.1v12.2c-2.5-1.4-5.1-1.9-8-1.9zm18 0c-2.8 0-5.4.5-8 2.1v12.2c2.5-1.4 5.1-1.9 8-1.9z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 5.5c2.8 0 5.4.5 8 2.1v12.2c-2.5-1.4-5.1-1.9-8-1.9zm18 0c-2.8 0-5.4.5-8 2.1v12.2c2.5-1.4 5.1-1.9 8-1.9z'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .28));
 }
 
-/* ---------- 6. Reduced Motion & Low-End Device Guard ---------- */
-.perf-lite .lb-chip,
-.perf-lite .lb-vbtn {
-  transition: none;
+.library-page .file-row .file-info {
+  gap: 2px;
+  min-width: 0;
 }
+.library-page .file-row .file-title {
+  font-size: .96rem;
+  font-weight: 750;
+  line-height: 1.38;
+  color: var(--ink);
+  -webkit-line-clamp: 2;
+}
+[dir="rtl"] .library-page .file-row .file-title {
+  line-height: 1.54;
+}
+.library-page .file-row .file-sub {
+  font-size: .8rem;
+  color: var(--muted);
+}
+.library-page .file-row .file-meta {
+  font-size: .76rem;
+  color: var(--muted);
+  opacity: .84;
+  margin-top: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Obsidian Atelier brushed-gold hairline progress bar + tabular page marker */
+.lb-idx-prog {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 7px;
+}
+.lb-idx-track {
+  flex: 1;
+  display: block;
+  height: 2.5px;
+  border-radius: 999px;
+  background: rgba(28, 25, 21, .14);
+  overflow: hidden;
+}
+[data-theme="dark"] .lb-idx-track {
+  background: rgba(255, 255, 255, .17);
+}
+.lb-idx-track > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #b58d46;
+}
+[data-theme="dark"] .lb-idx-track > i {
+  background: #dfc487;
+}
+.lb-idx-prog.is-done .lb-idx-track > i {
+  background: #1f8a5b;
+}
+[data-theme="dark"] .lb-idx-prog.is-done .lb-idx-track > i {
+  background: #6ad2a0;
+}
+.lb-idx-page {
+  flex: none;
+  font-size: .73rem;
+  font-weight: 650;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.lb-idx-prog.is-done .lb-idx-page {
+  color: var(--accent-2);
+}
+[data-theme="dark"] .lb-idx-prog.is-done .lb-idx-page {
+  color: #6ad2a0;
+}
+
+.library-page .file-row .file-more {
+  color: var(--muted);
+  width: 36px;
+  height: 36px;
+  margin-inline-end: -4px;
+}
+
+/* ---------- 7. Empty & Permission Cards ---------- */
+.library-page .lb-empty {
+  padding: 56px 20px 44px;
+}
+.library-page .lb-empty-ico {
+  width: 66px;
+  height: 66px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface-2));
+  color: var(--accent-2);
+}
+[data-theme="dark"] .library-page .lb-empty-ico {
+  color: var(--accent);
+}
+.library-page .lb-card {
+  border-radius: 20px;
+  margin-bottom: 12px;
+}
+
+/* ---------- 8. Motion & Reduced Motion ---------- */
 @media (prefers-reduced-motion: reduce) {
-  .library-page .lb-chip, .lb-vbtn {
-    transition: none;
-  }
+  .lb-search-wrap { animation: none; }
+  .lb-tab, .lb-vbtn { transition: none; }
 }

@@ -1,4 +1,4 @@
-// Library screen (v1.34 — Flagship Cohesive Personal Library).
+// Library screen (v1.34 — Flagship Hybrid: Quiet Monograph × Obsidian Atelier × Sunlit Studio).
 // Books downloaded from this app + every PDF found on the phone.
 // Files are read straight from storage; nothing is copied into app storage.
 import { getDownloads, getDownloadRecord, removeDownloadRecord } from "./downloads-store.js";
@@ -6,7 +6,6 @@ import { getNativePlugin } from "./download-manager.js";
 import { onScanChange, scanInfo, cachedFiles, needsAutoScan, checkAccess, accessState, runScan } from "./device-scan.js";
 import { typesetCover } from "../components/book-card.js";
 import { icon } from "../utils/icons.js";
-import { readLine } from "../utils/read-line.js";
 import { getProgress, getHistory } from "../utils/storage.js";
 import { multiSupported, openMulti, multiSessionTitles, syncMultiCatalog } from "./multi-window.js";
 import { downloadManager } from "./download-manager.js";
@@ -44,38 +43,33 @@ const saveView = v => { try { localStorage.setItem(VIEW_KEY, normalizeView(v)); 
 
 // Survives re-renders (e.g. coming back from the reader) so the list looks exactly as it was left.
 const remembered = { sort: "date", query: "", limit: PAGE, src: "all" };
+
+// Thumbnail queue: render up to 3 covers in parallel so scrolling stays smooth without stalling.
+const thumbQueue = [];
+let activeThumbs = 0;
+function pumpThumbs() {
+  while (activeThumbs < 3 && thumbQueue.length) {
+    activeThumbs++;
+    Promise.resolve().then(thumbQueue.shift()).catch(() => {}).finally(() => { activeThumbs--; pumpThumbs(); });
+  }
+}
+function enqueueThumb(fn) { thumbQueue.push(fn); pumpThumbs(); }
+
 let activeCleanup = null;
 
-// Bounded queue for thumbnail generation so detached DOM nodes never stay in a long promise chain.
-const thumbQueue = [];
-let thumbRunning = false;
-
-function enqueueThumb(task) {
-  thumbQueue.push(task);
-  if (thumbRunning) return;
-  thumbRunning = true;
-  (async () => {
-    while (thumbQueue.length) {
-      const next = thumbQueue.shift();
-      try { await next(); } catch {}
-    }
-    thumbRunning = false;
-  })();
-}
-
-// Page counts: found by the native side while it makes the thumbnail, remembered so every later visit shows them at once.
-let pagesMap = null;
-let pagesTimer = 0;
+// Remember page counts by (file, size, modified) so opening the library shows them right away.
+let pagesCache = null, pagesTimer = 0;
 function loadPages() {
-  if (pagesMap) return pagesMap;
-  try { pagesMap = JSON.parse(localStorage.getItem(PAGES_KEY) || "{}") || {}; } catch { pagesMap = {}; }
-  return pagesMap;
+  if (pagesCache) return pagesCache;
+  try { pagesCache = JSON.parse(localStorage.getItem(PAGES_KEY) || "{}") || {}; } catch { pagesCache = {}; }
+  return pagesCache;
 }
 const pagesFor = key => Number(loadPages()[key]) || 0;
 function rememberPages(key, n) {
-  n = Number(n) || 0;
+  n = Number(n);
+  if (!key || !(n > 0)) return;
   const map = loadPages();
-  if (!n || map[key] === n) return;
+  if (map[key] === n) return;
   map[key] = n;
   clearTimeout(pagesTimer);
   pagesTimer = setTimeout(() => {
@@ -125,11 +119,12 @@ export function renderLibrary(d) {
   }
 
   const T = ur ? {
-    title: "لائبریری", clear: "صاف کریں", close: "بند کریں", search: "آف لائن کتابیں تلاش کریں…",
+    title: "لائبریری", clear: "صاف کریں", close: "بند کریں", cancel: "بند",
+    searchBtn: "تلاش کریں", search: "آف لائن کتابیں، مصنف یا PDF تلاش کریں…",
     sortDate: "تازہ ترین", sortRecent: "حال ہی میں پڑھی گئی", sortName: "نام", sortSize: "سائز", sortBy: "ترتیب",
-    viewEditorial: "2 کالم", viewGrid: "گرڈ", viewList: "فہرست", viewSwitch: "منظر بدلیں",
+    viewEditorial: "2 کالم", viewGrid: "3 کالم", viewList: "فہرست", viewSwitch: "منظر بدلیں",
     filterBy: "ذریعہ",
-    pageOf: (p, tot) => tot ? `صفحہ ${p} / ${tot}` : `صفحہ ${p}`,
+    pageShort: (p, tot) => tot ? `صفحہ ${p} / ${tot}` : `صفحہ ${p}`,
     pctRead: n => `${n}% پڑھا گیا`,
     src: { all: "سب", maktabah: "مکتبہ", whatsapp: "واٹس ایپ", documents: "دستاویزات", download: "ڈاؤنلوڈ", telegram: "ٹیلیگرام", other: "دیگر" },
     pages: n => `${n} صفحات`, found: n => `${n} کتب`, scanning: "PDF فائلیں تلاش کی جا رہی ہیں…",
@@ -147,11 +142,12 @@ export function renderLibrary(d) {
     dlTitle: "ڈاؤنلوڈز", dlActive: n => `${n} ڈاؤنلوڈ جاری`, dlFailed: n => `${n} ناکام`,
     mwTitle: "ملٹی ونڈو", mwSub: "ایک ساتھ 4 کتابیں، اسپلٹ اسکرین میں", mwNew: "نئی ونڈو", mwResume: "جاری رکھیں", mwLast: "پچھلی بار", mwFail: "ملٹی ونڈو نہیں کھل سکی۔"
   } : {
-    title: "Library", clear: "Clear", close: "Close", search: "Search your offline books…",
+    title: "Library", clear: "Clear", close: "Close", cancel: "Cancel",
+    searchBtn: "Search library", search: "Search books, authors, PDFs…",
     sortDate: "Newest", sortRecent: "Recently Read", sortName: "Name", sortSize: "Size", sortBy: "Sort by",
-    viewEditorial: "2-column view", viewGrid: "Grid view", viewList: "List view", viewSwitch: "Switch view",
+    viewEditorial: "2-column showcase", viewGrid: "3-column shelf", viewList: "Scholarly index", viewSwitch: "Switch view",
     filterBy: "Source",
-    pageOf: (p, tot) => tot ? `Page ${p} of ${tot}` : `Page ${p}`,
+    pageShort: (p, tot) => tot ? `p. ${p} / ${tot}` : `p. ${p}`,
     pctRead: n => `${n}% read`,
     src: { all: "All", maktabah: "Maktabah", whatsapp: "WhatsApp", documents: "Documents", download: "Downloads", telegram: "Telegram", other: "Other" },
     pages: n => n === 1 ? "1 page" : `${n} pages`, found: n => n === 1 ? "1 book" : `${n} books`, scanning: "Looking for PDFs…",
@@ -173,6 +169,7 @@ export function renderLibrary(d) {
   const plugin = getNativePlugin();
   const state = {
     query: remembered.query,
+    searchOpen: Boolean(remembered.query),
     sort: remembered.sort,
     src: remembered.src,
     view: readView(),
@@ -189,20 +186,23 @@ export function renderLibrary(d) {
   const sortLabel = { date: T.sortDate, recent: T.sortRecent, name: T.sortName, size: T.sortSize };
   if (!sortLabel[state.sort]) state.sort = "date";
 
-  // Header actions: Multi window + Downloads (replace Favourites / Search on Library screen).
-  const headActions = `${multiSupported() ? `<button type="button" class="icon-btn hdr-act" id="mwBtn" aria-label="${T.mwTitle}" title="${T.mwTitle}">${icon("layers")}<i class="lb-badge is-dot" id="mwDot" hidden></i></button>` : ""}<button type="button" class="icon-btn hdr-act" id="dlBtn" aria-label="${T.dlTitle}" title="${T.dlTitle}">${icon("download")}<i class="lb-badge" id="dlBadge" hidden></i></button>`;
+  // Quiet Monograph Header Actions: Collapsible Search + Multi-Window + Downloads
+  const headActions = `<button type="button" class="icon-btn hdr-act${state.searchOpen ? " is-active" : ""}" id="lbSearchBtn" aria-label="${T.searchBtn}" title="${T.searchBtn}" aria-expanded="${state.searchOpen}">${icon("search")}</button>${multiSupported() ? `<button type="button" class="icon-btn hdr-act" id="mwBtn" aria-label="${T.mwTitle}" title="${T.mwTitle}">${icon("layers")}<i class="lb-badge is-dot" id="mwDot" hidden></i></button>` : ""}<button type="button" class="icon-btn hdr-act" id="dlBtn" aria-label="${T.dlTitle}" title="${T.dlTitle}">${icon("download")}<i class="lb-badge" id="dlBadge" hidden></i></button>`;
 
   const page = shell(T.title, `<section class="lib-page">
     <div id="lbAccess"></div>
-    <form class="search-pill lb-search" id="lbSearchForm" role="search">
-      <span class="search-pill-icon" aria-hidden="true">${icon("search")}</span>
-      <input id="lbSearch" type="search" placeholder="${T.search}" aria-label="${T.search}" autocomplete="off" enterkeyhint="search">
-      <button class="search-pill-clear" id="lbSearchClear" type="button" hidden aria-label="${T.clear}">
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
-      </button>
-    </form>
+    <div class="lb-search-wrap" id="lbSearchWrap" ${state.searchOpen ? "" : "hidden"}>
+      <form class="search-pill lb-search" id="lbSearchForm" role="search">
+        <span class="search-pill-icon" aria-hidden="true">${icon("search")}</span>
+        <input id="lbSearch" type="search" placeholder="${T.search}" aria-label="${T.search}" autocomplete="off" enterkeyhint="search">
+        <button class="search-pill-clear" id="lbSearchClear" type="button" hidden aria-label="${T.clear}">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </form>
+      <button type="button" class="lb-search-cancel" id="lbSearchCancel">${T.cancel}</button>
+    </div>
     <div class="lb-sticky" id="lbSticky">
-      <div class="lb-chips" id="lbChips" role="radiogroup" aria-label="${T.filterBy}" hidden></div>
+      <div class="lb-tabs" id="lbTabs" role="radiogroup" aria-label="${T.filterBy}" hidden></div>
       <div class="lb-bar">
         <p class="lb-status" id="lbStatus" role="status"></p>
         <div class="lb-controls">
@@ -229,19 +229,46 @@ export function renderLibrary(d) {
   const headEl = page.previousElementSibling;
   const $ = s => page.querySelector(s) || headEl?.querySelector(s);
   const accessBox = $("#lbAccess");
-  const chipsBox = $("#lbChips");
+  const tabsBox = $("#lbTabs");
   const listBox = $("#lbList");
   const statusEl = $("#lbStatus");
   const viewsEl = $("#lbViews");
+  const searchBtn = $("#lbSearchBtn");
+  const searchWrap = $("#lbSearchWrap");
+  const searchInput = $("#lbSearch");
+  const searchClear = $("#lbSearchClear");
+  const searchCancel = $("#lbSearchCancel");
 
-  $("#lbSearch").value = state.query;
-  $("#lbSearchClear").hidden = !state.query;
+  searchInput.value = state.query;
+  searchClear.hidden = !state.query;
+
   const remember = () => {
     remembered.sort = state.sort;
     remembered.query = state.query;
     remembered.limit = state.limit;
     remembered.src = state.src;
   };
+
+  function setSearchOpen(open, { focus = true, clear = false } = {}) {
+    state.searchOpen = Boolean(open);
+    searchWrap.hidden = !state.searchOpen;
+    searchBtn?.classList.toggle("is-active", state.searchOpen || Boolean(state.query));
+    searchBtn?.setAttribute("aria-expanded", String(state.searchOpen));
+    if (clear && state.query) {
+      clearTimeout(searchTimer);
+      searchInput.value = "";
+      searchClear.hidden = true;
+      state.query = "";
+      state.limit = PAGE;
+      remember();
+      paintList();
+    }
+    if (state.searchOpen && focus) {
+      requestAnimationFrame(() => searchInput.focus());
+    } else if (!state.searchOpen) {
+      searchInput.blur();
+    }
+  }
 
   // Downloads header badge
   function paintDl() {
@@ -253,9 +280,9 @@ export function renderLibrary(d) {
     if (n) { badge.hidden = false; badge.className = "lb-badge"; badge.textContent = String(n); }
     else if (failed) { badge.hidden = false; badge.className = "lb-badge is-dot is-danger"; badge.textContent = ""; }
     else badge.hidden = true;
-    btn.setAttribute("aria-label", [T.dlTitle, n ? T.dlActive(n) : "", !n && failed ? T.dlFailed(failed) : ""].filter(Boolean).join(", "));
+    btn.setAttribute("aria-label", n ? `${T.dlTitle} (${T.dlActive(n)})` : failed ? `${T.dlTitle} (${T.dlFailed(failed)})` : T.dlTitle);
   }
-  $("#dlBtn").addEventListener("click", () => navigate("transfers"));
+  $("#dlBtn").addEventListener("click", () => navigate("dlmanager"));
   let dlTick = 0;
   const offDl = downloadManager.subscribe(() => { if (!dlTick) dlTick = setTimeout(() => { dlTick = 0; paintDl(); }, 400); });
   paintDl();
@@ -308,10 +335,14 @@ export function renderLibrary(d) {
   const empty = (ico, title, text, cta = "") => `<div class="lb-empty"><span class="lb-empty-ico">${icon(ico)}</span><h2>${title}</h2><p>${text}</p>${cta}</div>`;
   const ltr = text => `\u2066${text}\u2069`;
   const pgText = (n, fallback, tail) => n ? T.pages(n) + (tail ? ` · ${tail}` : "") : (fallback || "");
-  const metaRow = (x, cls, withSize) => {
+  const metaRow = (x, cls, withSize, extraTail = "") => {
     const fb = ltr(formatBytes(x.size));
-    const tail = withSize ? fb : "";
-    return `<span class="${cls}" data-pg="${escapeHTML(x.pagesKey)}" data-fb="${escapeHTML(fb)}" data-tail="${escapeHTML(tail)}"><span>${escapeHTML(pgText(x.pages, fb, tail))}</span></span>`;
+    const tailParts = [];
+    if (withSize && fb) tailParts.push(fb);
+    if (extraTail) tailParts.push(extraTail);
+    const tail = tailParts.join(" · ");
+    const fallback = extraTail ? `${fb} · ${extraTail}` : fb;
+    return `<span class="${cls}" data-pg="${escapeHTML(x.pagesKey)}" data-fb="${escapeHTML(fallback)}" data-tail="${escapeHTML(tail)}"><span>${escapeHTML(pgText(x.pages, fallback, tail))}</span></span>`;
   };
   function applyPages(key, n) {
     if (!n) return;
@@ -359,25 +390,24 @@ export function renderLibrary(d) {
     statusEl.innerHTML = `<span>${escapeHTML(T.found(count) + sizePart)}</span>`;
   }
 
-  // Sleek source filter chips with micro-icon + live count (shown only when 2+ sources exist)
-  function paintChips(pool) {
-    const chips = buildSources(pool);
-    const keys = chips.map(c => c.key);
+  // Zero-Pill Editorial Underline Source Tabs (Quiet Monograph)
+  function paintTabs(pool) {
+    const sources = buildSources(pool);
+    const keys = sources.map(c => c.key);
     if (keys.length && !keys.includes(state.src)) {
       state.src = "all";
       remember();
     }
-    if (!chips.length) {
+    if (!sources.length) {
       if (state.src !== "all") { state.src = "all"; remember(); }
-      chipsBox.hidden = true;
-      chipsBox.innerHTML = "";
+      tabsBox.hidden = true;
+      tabsBox.innerHTML = "";
       return;
     }
-    chipsBox.hidden = false;
-    chipsBox.innerHTML = chips.map(c => {
+    tabsBox.hidden = false;
+    tabsBox.innerHTML = sources.map(c => {
       const on = c.key === state.src;
-      const ico = c.key === "all" ? "" : `<span class="lb-chip-ico" aria-hidden="true">${icon(c.icon)}</span>`;
-      return `<button type="button" class="lb-chip${on ? " active" : ""}" role="radio" aria-checked="${on}" data-src="${c.key}">${ico}<span class="lb-chip-txt">${escapeHTML(T.src[c.key] || c.key)}</span><span class="lb-chip-num">${c.count}</span></button>`;
+      return `<button type="button" class="lb-tab${on ? " active" : ""}" role="radio" aria-checked="${on}" data-src="${c.key}"><span class="lb-tab-txt">${escapeHTML(T.src[c.key] || c.key)}</span><span class="lb-tab-num">${c.count}</span></button>`;
     }).join("");
   }
 
@@ -409,14 +439,34 @@ export function renderLibrary(d) {
     ? `data-did="${escapeHTML(String(x.rec.downloadId))}" data-key="${escapeHTML(x.pagesKey)}"`
     : "";
 
-  // Home-matched in-cover reading progress bar (sleek bottom scrim + antique-gold bar inside cover)
-  function coverProgress(pr, showPct) {
+  // 2-Col Editorial: Sunlit Studio inline bottom scrim + brushed antique-gold progress bar
+  function coverScrimProgress(pr) {
     if (!pr.started) return "";
     const pct = Math.round(pr.pct);
     const label = escapeHTML(T.pctRead(pct));
     return `<span class="lb-cov-prog${pr.done ? " is-done" : ""}" role="img" aria-label="${label}" title="${label}">
-      ${showPct ? `<span class="lb-cov-pct">${ltr(pct + "%")}</span>` : ""}
       <span class="lb-cov-track"><i style="width:${pr.pct.toFixed(1)}%"></i></span>
+      <span class="lb-cov-pct">${ltr(pct + "%")}</span>
+    </span>`;
+  }
+
+  // 3-Col Shelf: Quiet Monograph whisper-thin brushed-gold progress line right beneath cover
+  function shelfUnderProgress(pr) {
+    if (!pr.started) return "";
+    const pct = Math.round(pr.pct);
+    const label = escapeHTML(T.pctRead(pct));
+    return `<span class="lb-under-prog${pr.done ? " is-done" : ""}" role="img" aria-label="${label}" title="${label}"><i style="width:${pr.pct.toFixed(1)}%"></i></span>`;
+  }
+
+  // Scholarly Index List: Obsidian Atelier hairline gold progress track + exact tabular page marker
+  function indexProgressRow(pr) {
+    if (!pr.started) return "";
+    const pct = Math.round(pr.pct);
+    const label = escapeHTML(T.pctRead(pct));
+    const pageTxt = pr.page > 0 ? T.pageShort(pr.page, pr.total) : `${pct}%`;
+    return `<span class="lb-idx-prog${pr.done ? " is-done" : ""}" role="img" aria-label="${label}" title="${label}">
+      <span class="lb-idx-track"><i style="width:${pr.pct.toFixed(1)}%"></i></span>
+      <span class="lb-idx-page">${escapeHTML(ltr(pageTxt))}</span>
     </span>`;
   }
 
@@ -425,6 +475,7 @@ export function renderLibrary(d) {
     const pr = progressInfo(x, progressMap);
     const srcName = T.src[x.src] || "";
     const subText = x.author || srcName;
+    const listSrcTail = (state.src === "all" && srcName && x.author) ? srcName : "";
 
     if (x.kind === "kr") {
       const missing = state.missing.has(x.id);
@@ -436,7 +487,7 @@ export function renderLibrary(d) {
         return `
         <article class="file-card is-editorial${missing ? " is-missing" : ""}" data-book="${id}">
           <button class="file-card-main" type="button" data-read="${id}">
-            <span class="cover file-card-cover file-thumb" ${krThumb(x)}>${art}${coverProgress(pr, true)}${missing ? `<span class="file-card-flag">${icon("alert")}</span>` : ""}</span>
+            <span class="cover lb-spine file-card-cover file-thumb" ${krThumb(x)}>${art}${coverScrimProgress(pr)}${missing ? `<span class="file-card-flag">${icon("alert")}</span>` : ""}</span>
             <strong class="file-card-title">${title}</strong>
             ${subText ? `<span class="file-card-sub">${escapeHTML(subText)}</span>` : ""}
             ${metaRow(x, "file-card-meta", true)}
@@ -447,29 +498,28 @@ export function renderLibrary(d) {
       }
       if (view === "grid") {
         return `
-        <article class="file-card${missing ? " is-missing" : ""}" data-book="${id}">
+        <article class="file-card is-shelf${missing ? " is-missing" : ""}" data-book="${id}">
           <button class="file-card-main" type="button" data-read="${id}">
-            <span class="cover file-card-cover file-thumb" ${krThumb(x)}>${art}${coverProgress(pr, false)}${missing ? `<span class="file-card-flag">${icon("alert")}</span>` : ""}</span>
+            <span class="cover lb-spine file-card-cover file-thumb" ${krThumb(x)}>${art}${missing ? `<span class="file-card-flag">${icon("alert")}</span>` : ""}</span>
+            ${shelfUnderProgress(pr)}
             <strong class="file-card-title">${title}</strong>
-            ${metaRow(x, "file-card-meta", false)}
+            ${subText ? `<span class="file-card-sub">${escapeHTML(subText)}</span>` : metaRow(x, "file-card-meta", false)}
             ${missing ? `<span class="file-sr">${T.missing}</span>` : ""}
           </button>
           ${more}
         </article>`;
       }
-      const listProgress = pr.started && pr.page > 0
-        ? `<span class="file-prog-txt">${escapeHTML(T.pageOf(pr.page, pr.total))} · ${ltr(formatBytes(x.size))}</span>`
-        : metaRow(x, "file-meta", true);
+      // Scholarly Index List (Obsidian Atelier × Quiet Monograph)
       return `
       <article class="file-row${missing ? " is-missing" : ""}" data-book="${id}">
         <button class="file-main" type="button" data-read="${id}">
-          <span class="cover is-mini file-thumb" ${krThumb(x)}>${art}</span>
+          <span class="cover is-mini lb-spine file-thumb" ${krThumb(x)}>${art}</span>
           <span class="file-info">
             <strong class="file-title">${title}</strong>
             ${subText ? `<span class="file-sub">${escapeHTML(subText)}</span>` : ""}
-            ${listProgress}
+            ${metaRow(x, "file-meta", true, listSrcTail)}
             ${missing ? `<span class="file-flag">${icon("alert")}${T.missing}</span>` : ""}
-            ${readLine(x.id, lang, false)}
+            ${indexProgressRow(pr)}
           </span>
         </button>
         ${more}
@@ -481,7 +531,7 @@ export function renderLibrary(d) {
       return `
       <article class="file-card is-editorial">
         <button class="file-card-main" type="button" data-open="${i}">
-          <span class="cover file-card-cover file-thumb is-pdf" ${thumb}>${icon("pdf", "file-glyph")}<b class="file-ext">PDF</b>${coverProgress(pr, true)}</span>
+          <span class="cover lb-spine file-card-cover file-thumb is-pdf" ${thumb}>${icon("pdf", "file-glyph")}<b class="file-ext">PDF</b>${coverScrimProgress(pr)}</span>
           <strong class="file-card-title">${title}</strong>
           ${srcName ? `<span class="file-card-sub">${escapeHTML(srcName)}</span>` : ""}
           ${metaRow(x, "file-card-meta", true)}
@@ -490,26 +540,24 @@ export function renderLibrary(d) {
     }
     if (view === "grid") {
       return `
-      <article class="file-card">
+      <article class="file-card is-shelf">
         <button class="file-card-main" type="button" data-open="${i}">
-          <span class="cover file-card-cover file-thumb is-pdf" ${thumb}>${icon("pdf", "file-glyph")}<b class="file-ext">PDF</b>${coverProgress(pr, false)}</span>
+          <span class="cover lb-spine file-card-cover file-thumb is-pdf" ${thumb}>${icon("pdf", "file-glyph")}<b class="file-ext">PDF</b></span>
+          ${shelfUnderProgress(pr)}
           <strong class="file-card-title">${title}</strong>
-          ${metaRow(x, "file-card-meta", false)}
+          ${srcName ? `<span class="file-card-sub">${escapeHTML(srcName)}</span>` : metaRow(x, "file-card-meta", false)}
         </button>
       </article>`;
     }
-    const devMeta = pr.started && pr.page > 0
-      ? `<span class="file-prog-txt">${escapeHTML(T.pageOf(pr.page, pr.total))} · ${ltr(formatBytes(x.size))}</span>`
-      : metaRow(x, "file-meta", true);
     return `
       <article class="file-row">
         <button class="file-main" type="button" data-open="${i}">
-          <span class="cover is-mini file-thumb is-pdf" ${thumb}>${icon("pdf", "file-glyph")}<b class="file-ext">PDF</b></span>
+          <span class="cover is-mini lb-spine file-thumb is-pdf" ${thumb}>${icon("pdf", "file-glyph")}<b class="file-ext">PDF</b></span>
           <span class="file-info">
             <strong class="file-title">${title}</strong>
             <span class="file-sub">${escapeHTML(srcName)}</span>
-            ${devMeta}
-            ${readLine("file:" + x.path, lang, false)}
+            ${metaRow(x, "file-meta", true)}
+            ${indexProgressRow(pr)}
           </span>
         </button>
       </article>`;
@@ -532,6 +580,7 @@ export function renderLibrary(d) {
     state.shown = list.slice(0, state.limit);
     paintStatus(list);
     $(".lb-bar").classList.toggle("is-bare", !pool.length);
+    if (searchBtn) searchBtn.hidden = !pool.length && !state.query;
 
     const view = state.view;
     if (!list.length) {
@@ -702,7 +751,12 @@ export function renderLibrary(d) {
     if (b) chooseSort(b.dataset.sort);
   });
   const onDocDown = e => { if (menuOpen && !press && !e.target.closest(".lb-sortwrap")) closeMenu(); };
-  const onKey = e => { if (e.key === "Escape") closeMenu(); };
+  const onKey = e => {
+    if (e.key === "Escape") {
+      if (menuOpen) closeMenu();
+      else if (state.searchOpen) setSearchOpen(false, { clear: !state.query });
+    }
+  };
   const onScrollMenu = () => {
     if (press?.scrub) measure();
     else if (menuOpen && !press && Math.abs(window.scrollY - openedAtY) > 40) closeMenu();
@@ -722,6 +776,20 @@ export function renderLibrary(d) {
     haptic("tick");
     paintViewButtons();
     paintList();
+  });
+
+  // ---------- Collapsible Header Search ----------
+  searchBtn?.addEventListener("click", () => {
+    haptic("tick");
+    if (state.searchOpen) {
+      setSearchOpen(false, { clear: true });
+    } else {
+      setSearchOpen(true, { focus: true });
+    }
+  });
+  searchCancel.addEventListener("click", () => {
+    haptic("tick");
+    setSearchOpen(false, { clear: true });
   });
 
   // ---------- Book actions ----------
@@ -751,7 +819,7 @@ export function renderLibrary(d) {
     const rows = [[T.infoSize, ltr(formatBytes(x.size))]];
     if (x.pages) rows.push([T.infoPages, String(x.pages)]);
     rows.push([T.infoAdded, formatDate(x.date, ur)]);
-    body.innerHTML = `<div class="lb-sum"><span class="cover is-mini file-thumb">${art}</span><div><strong>${escapeHTML(x.title)}</strong>${x.author ? `<span>${escapeHTML(x.author)}</span>` : ""}</div></div>
+    body.innerHTML = `<div class="lb-sum"><span class="cover is-mini lb-spine file-thumb">${art}</span><div><strong>${escapeHTML(x.title)}</strong>${x.author ? `<span>${escapeHTML(x.author)}</span>` : ""}</div></div>
       <div class="mo-group lb-info">${rows.map(([k, v]) => `<div class="lb-irow"><span>${escapeHTML(k)}</span><b>${escapeHTML(v)}</b></div>`).join("")}</div>
       <div class="lb-sheet-actions"><button type="button" class="btn primary" data-act="open">${T.openBook}</button><button type="button" class="btn lb-del" data-act="del">${icon("trash")}${T.delPhone}</button></div>`;
     body.querySelectorAll(".file-thumb").forEach(wireCover);
@@ -780,9 +848,10 @@ export function renderLibrary(d) {
 
   function clearFilters() {
     clearTimeout(searchTimer);
-    $("#lbSearch").value = "";
-    $("#lbSearchClear").hidden = true;
+    searchInput.value = "";
+    searchClear.hidden = true;
     state.query = ""; state.src = "all"; state.limit = PAGE; remember();
+    setSearchOpen(false, { focus: false });
     paintAll();
   }
   const onAction = e => {
@@ -807,27 +876,32 @@ export function renderLibrary(d) {
   });
 
   let searchTimer = null;
-  $("#lbSearch").addEventListener("input", e => {
-    $("#lbSearchClear").hidden = !e.target.value;
+  searchInput.addEventListener("input", e => {
+    searchClear.hidden = !e.target.value;
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => { state.query = e.target.value.trim().toLowerCase(); state.limit = PAGE; remember(); paintList(); }, 160);
+    searchTimer = setTimeout(() => {
+      state.query = e.target.value.trim().toLowerCase();
+      state.limit = PAGE;
+      remember();
+      searchBtn?.classList.toggle("is-active", state.searchOpen || Boolean(state.query));
+      paintList();
+    }, 150);
   });
-  $("#lbSearchClear").addEventListener("click", () => {
+  searchClear.addEventListener("click", () => {
     clearTimeout(searchTimer);
-    const box = $("#lbSearch");
-    box.value = "";
-    $("#lbSearchClear").hidden = true;
+    searchInput.value = "";
+    searchClear.hidden = true;
     state.query = ""; state.limit = PAGE; remember(); paintList();
-    box.focus();
+    searchInput.focus();
   });
-  $("#lbSearchForm").addEventListener("submit", e => { e.preventDefault(); $("#lbSearch").blur(); });
+  $("#lbSearchForm").addEventListener("submit", e => { e.preventDefault(); searchInput.blur(); });
 
-  chipsBox.addEventListener("click", e => {
+  tabsBox.addEventListener("click", e => {
     const btn = e.target.closest("[data-src]");
     if (!btn || btn.dataset.src === state.src) return;
     state.src = btn.dataset.src; state.limit = PAGE; remember();
     haptic("tick");
-    chipsBox.querySelectorAll("[data-src]").forEach(b => {
+    tabsBox.querySelectorAll("[data-src]").forEach(b => {
       const on = b === btn;
       b.setAttribute("aria-checked", String(on));
       b.classList.toggle("active", on);
@@ -839,7 +913,7 @@ export function renderLibrary(d) {
   function paintAll() {
     const pool = allItems();
     paintAccess(pool.length);
-    paintChips(pool);
+    paintTabs(pool);
     paintList(pool);
     restoreScroll();
   }
