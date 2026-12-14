@@ -1,4 +1,4 @@
-package com.maktabah.kaif;
+package ak.maktabah.com;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -34,8 +34,8 @@ public class KRMultiWidget extends AppWidgetProvider {
 
     private static PendingIntent launch(Context ctx, String start, int req) {
         Intent i = new Intent();
-        try { i.setClassName(ctx.getPackageName(), "com.maktabah.kaif.MuMultiActivity"); } catch (Throwable ignored) { }
-        i.setAction("com.maktabah.kaif.MULTI_" + start.toUpperCase());
+        try { i.setClassName(ctx.getPackageName(), "ak.maktabah.com.MuMultiActivity"); } catch (Throwable ignored) { }
+        i.setAction("ak.maktabah.com.MULTI_" + start.toUpperCase());
         i.putExtra("start", start);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(ctx, req, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

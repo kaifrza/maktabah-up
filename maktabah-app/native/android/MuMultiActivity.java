@@ -1,4 +1,4 @@
-package com.maktabah.kaif;
+package ak.maktabah.com;
 
 import android.app.AlertDialog;
 import android.annotation.SuppressLint;
@@ -85,7 +85,7 @@ public class MuMultiActivity extends Activity {
     private IconV layoutBtn, addBtn, backBtn;
     private PaneArea area;
     private final ArrayList<Pane> panes = new ArrayList<>();
-    private int focus = 0, maxIdx = -1, mode = -1;
+    private int focus = 0, maxIdx = -1, mode = -1, lastMemState = -1;
     private float r1 = .5f, r2 = .5f;
     private Dialog picker;
     private MuDock dock;
@@ -253,7 +253,10 @@ public class MuMultiActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        for (Pane p : panes) p.reloadAnnots();
+        for (Pane p : panes) {
+            p.reloadAnnots();
+            p.view.onHostResume();
+        }
     }
 
     @Override
@@ -281,6 +284,7 @@ public class MuMultiActivity extends Activity {
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
+        MuPdfView.emptyMuPdfStore();
         for (Pane p : panes) p.view.trimMemory(level);
     }
 
@@ -561,10 +565,17 @@ public class MuMultiActivity extends Activity {
         layoutBtn.setType(effectiveSide() ? IconV.LAYOUT_SIDE : IconV.LAYOUT_STACK);
         addBtn.setAlpha(n >= MAX ? .35f : 1f);
         area.setOrder(panes);
+        int memState = n * 10 + (maxIdx + 2);
+        boolean memChanged = memState != lastMemState;
+        lastMemState = memState;
         for (int i = 0; i < n; i++) {
             Pane p = panes.get(i);
-            p.box.setVisibility(maxIdx < 0 || maxIdx == i ? View.VISIBLE : View.GONE);
-            p.view.limitMemory(Math.max(2, n));
+            boolean visible = maxIdx < 0 || maxIdx == i;
+            p.box.setVisibility(visible ? View.VISIBLE : View.GONE);
+            if (memChanged) {
+                p.view.setPaneHidden(!visible);
+                p.view.limitMemory(maxIdx >= 0 ? (visible ? 1 : Math.max(2, n)) : Math.max(2, n));
+            }
             p.styleBorder(i == focus);
         }
         area.requestLayout();
@@ -675,6 +686,7 @@ public class MuMultiActivity extends Activity {
 
             holder = new FrameLayout(MuMultiActivity.this);
             view = new MuPdfView(MuMultiActivity.this);
+            view.limitMemory(Math.max(2, panes.size() + 1));
             view.setHost(this);
             view.setLook(theme, dim);
             view.setOnAnnotChanged(() -> onPaneAnnot(this));

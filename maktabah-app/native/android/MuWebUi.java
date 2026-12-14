@@ -1,4 +1,4 @@
-package com.maktabah.kaif;
+package ak.maktabah.com;
 
 import android.annotation.SuppressLint;
 import android.content.Context;

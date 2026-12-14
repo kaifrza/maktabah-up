@@ -1,4 +1,4 @@
-package com.maktabah.kaif;
+package ak.maktabah.com;
 
 import android.content.Context;
 import android.graphics.Bitmap;
@@ -31,6 +31,7 @@ import com.artifex.mupdf.fitz.Quad;
 import com.artifex.mupdf.fitz.android.AndroidDrawDevice;
 
 import java.io.File;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import org.json.JSONArray;
@@ -46,6 +47,7 @@ import java.util.Set;
 import java.util.concurrent.PriorityBlockingQueue;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Continuous-scroll PDF view backed by MuPDF.
@@ -174,6 +176,90 @@ public class MuPdfView extends View {
     private volatile float avgFullMs = 200f;                 // moving average of full-page render time
     private final java.util.concurrent.atomic.AtomicBoolean pumpingB = new java.util.concurrent.atomic.AtomicBoolean(false);
     private final Set<Integer> inFlight = java.util.Collections.synchronizedSet(new HashSet<Integer>());
+    private volatile int sharedViews = 1;
+    private volatile boolean paneHidden = false;
+
+    // ---- process-wide MuPDF native store & memory coordination --------------------------------------------
+    private static final List<WeakReference<MuPdfView>> ACTIVE_VIEWS = new ArrayList<>();
+    private static final AtomicInteger RENDERS_SINCE_STORE_TRIM = new AtomicInteger(0);
+    private static volatile Method mEmptyStore;
+    private static volatile boolean emptyStoreResolved = false;
+    private static volatile long lastGcHintMs = 0L;
+
+    static void emptyMuPdfStore() {
+        try {
+            if (!emptyStoreResolved) {
+                emptyStoreResolved = true;
+                try {
+                    mEmptyStore = Class.forName("com.artifex.mupdf.fitz.Context").getMethod("emptyStore");
+                } catch (Throwable ignored) { }
+            }
+            if (mEmptyStore != null) mEmptyStore.invoke(null);
+        } catch (Throwable ignored) { }
+    }
+
+    private static void registerView(MuPdfView v) {
+        synchronized (ACTIVE_VIEWS) {
+            java.util.Iterator<WeakReference<MuPdfView>> it = ACTIVE_VIEWS.iterator();
+            while (it.hasNext()) {
+                MuPdfView cur = it.next().get();
+                if (cur == null || cur == v) it.remove();
+            }
+            ACTIVE_VIEWS.add(new WeakReference<>(v));
+        }
+    }
+
+    private static void unregisterView(MuPdfView v) {
+        synchronized (ACTIVE_VIEWS) {
+            java.util.Iterator<WeakReference<MuPdfView>> it = ACTIVE_VIEWS.iterator();
+            while (it.hasNext()) {
+                MuPdfView cur = it.next().get();
+                if (cur == null || cur == v) it.remove();
+            }
+        }
+    }
+
+    private static void relieveMemoryPressure(MuPdfView requester) {
+        emptyMuPdfStore();
+        ArrayList<MuPdfView> live = new ArrayList<>();
+        synchronized (ACTIVE_VIEWS) {
+            java.util.Iterator<WeakReference<MuPdfView>> it = ACTIVE_VIEWS.iterator();
+            while (it.hasNext()) {
+                MuPdfView cur = it.next().get();
+                if (cur == null) it.remove();
+                else live.add(cur);
+            }
+        }
+        for (MuPdfView v : live) {
+            if (v.destroyed) continue;
+            synchronized (v.lowCache) { v.lowCache.evictAll(); }
+            synchronized (v.patches) { v.patches.clear(); }
+            v.textCache.evictAll();
+            v.evictNonVisible(v.paneHidden || v != requester);
+        }
+        long now = SystemClock.uptimeMillis();
+        if (now - lastGcHintMs > 1500L) {
+            lastGcHintMs = now;
+            try { System.gc(); } catch (Throwable ignored) { }
+        }
+    }
+
+    private void evictNonVisible(boolean aggressive) {
+        synchronized (cache) {
+            if (paneHidden) {
+                cache.evictAll();
+                return;
+            }
+            int lo = visFirst, hi = Math.min(pageCount - 1, visLast);
+            Map<Integer, Bitmap> snap = cache.snapshot();
+            for (Integer k : snap.keySet()) {
+                if (k < lo || k > hi) cache.remove(k);
+            }
+            if (aggressive && cache.size() > visibleKb()) {
+                cache.trimToSize(Math.max(1024, visibleKb()));
+            }
+        }
+    }
 
     // ---- cancellable renders + memory of pages that failed ------------------------------------------------
     private static final class Job {
@@ -197,7 +283,8 @@ public class MuPdfView extends View {
 
     /** Pages worth rendering right now: the visible ones plus a little in the scroll direction. */
     private boolean wanted(int page) {
-        int lo = visFirst - (scrollDir < 0 ? 3 : 1), hi = visLast + (scrollDir >= 0 ? 3 : 1);
+        int ahead = sharedViews >= 3 ? 1 : (sharedViews == 2 ? 2 : 3);
+        int lo = visFirst - (scrollDir < 0 ? ahead : 1), hi = visLast + (scrollDir >= 0 ? ahead : 1);
         return page >= lo && page <= hi;
     }
     /** A background (disk) prefetch is dropped as soon as the page on screen is not ready or the reader moved far away. */
@@ -215,10 +302,10 @@ public class MuPdfView extends View {
         synchronized (failures) {
             long[] f = failures.get(i);
             int n = f == null ? 1 : (int) f[0] + 1;
-            wait = Math.min(20000L, n * 2500L);                        // retry after 2.5 s, 5 s, ... never a tight loop
+            wait = Math.min(5000L, n * 1000L);                        // quick self-healing retry: 1s..5s max
             failures.put(i, new long[] { n, System.currentTimeMillis() + wait });
         }
-        ui.postDelayed(new Runnable() { @Override public void run() { if (!destroyed) invalidate(); } }, wait + 50);
+        ui.postDelayed(new Runnable() { @Override public void run() { if (!destroyed && !paneHidden) { invalidate(); kickPump(); } } }, wait + 60);
     }
     private boolean coolingDown(int i) {
         synchronized (failures) { long[] f = failures.get(i); return f != null && System.currentTimeMillis() < f[1]; }
@@ -235,7 +322,7 @@ public class MuPdfView extends View {
             File f = new File(filePath);
             long len = f.length();
             java.security.MessageDigest md = java.security.MessageDigest.getInstance("MD5");
-            md.update(("v1|" + len).getBytes("UTF-8"));
+            md.update(("v2|" + len).getBytes("UTF-8"));
             java.io.RandomAccessFile raf = new java.io.RandomAccessFile(f, "r");
             try {
                 byte[] buf = new byte[65536];
@@ -279,14 +366,16 @@ public class MuPdfView extends View {
         File f = new File(d, i + "_" + w + ".jpg");
         if (!f.isFile() || f.length() <= 100) return null;
         try {
-            Bitmap bm = android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath());
+            android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();
+            opts.inPreferredConfig = Bitmap.Config.RGB_565;
+            Bitmap bm = android.graphics.BitmapFactory.decodeFile(f.getAbsolutePath(), opts);
             if (bm != null) { try { f.setLastModified(System.currentTimeMillis()); } catch (Throwable ignored) { } try { bm.prepareToDraw(); } catch (Throwable ignored) { } }
             return bm;
         } catch (Throwable t) { return null; }
     }
 
     private void diskSave(int i, int w, Bitmap bm) {
-        File d = diskDir; if (d == null || bm == null) return;
+        File d = diskDir; if (d == null || bm == null || bm.isRecycled()) return;
         File tmp = new File(d, i + "_" + w + ".tmp"), out = new File(d, i + "_" + w + ".jpg");
         java.io.FileOutputStream fo = null;
         try {
@@ -301,10 +390,24 @@ public class MuPdfView extends View {
 
     /** True when every page on screen already has its sharp bitmap (or cannot get one right now). */
     private boolean visibleReady() {
-        if (pageCount == 0) return false;
+        if (pageCount == 0 || paneHidden) return false;
         int last = Math.min(pageCount - 1, visLast);
-        for (int i = visFirst; i <= last; i++) if (cache.get(i) == null && !coolingDown(i)) return false;
+        for (int i = visFirst; i <= last; i++) {
+            Bitmap b = cache.get(i);
+            if ((b == null || b.isRecycled()) && !coolingDown(i)) return false;
+        }
         return true;
+    }
+
+    /** True when any currently visible page still needs rendering and is not already in flight. */
+    private boolean hasVisibleMiss() {
+        if (pageCount == 0 || destroyed || paneHidden) return false;
+        int last = Math.min(pageCount - 1, visLast);
+        for (int i = visFirst; i <= last; i++) {
+            Bitmap b = cache.get(i);
+            if ((b == null || b.isRecycled()) && !coolingDown(i) && !inFlight.contains(i)) return true;
+        }
+        return false;
     }
     private final RectF dstRect = new RectF(), patchRect = new RectF();
 
@@ -410,12 +513,13 @@ public class MuPdfView extends View {
         knobPaint.setStyle(Paint.Style.FILL);
         setLayerType(LAYER_TYPE_NONE, null);
         applyTheme();
+        registerView(this);
     }
 
     private void submit(Task t) { try { exec.execute(t); } catch (Throwable ignored) { } }
     private void submitB(Task t) { try { execB.execute(t); } catch (Throwable ignored) { } }
 
-    /** Second document instance, only ever touched from the B worker thread. */
+    /** Second document instance, only ever touched from the B worker thread (used only in single-book mode). */
     private Document docB() throws Exception {
         if (docB == null) {
             Document d = Document.openDocument(path);
@@ -425,37 +529,89 @@ public class MuPdfView extends View {
         return docB;
     }
 
+    private void closeDocBAsync() {
+        submitB(new Task(0, new Runnable() {
+            @Override public void run() {
+                try { if (docB != null) docB.destroy(); } catch (Throwable ignored) { }
+                docB = null;
+            }
+        }));
+    }
+
     public void setHost(Host h) { host = h; }
 
-    /** Several readers on one screen share the heap: shrink this view's page caches to its share. */
+    /** Target pixel width for cached full-page bitmaps (compact in multi-window so 4 books stay smooth). */
+    private int renderWidth() {
+        int vw = Math.max(1, Math.round(pageW1));
+        int cap;
+        if (sharedViews >= 4) cap = 720;
+        else if (sharedViews == 3) cap = 840;
+        else if (sharedViews == 2) cap = 960;
+        else cap = 1280;
+        return Math.min(vw, cap);
+    }
+
+    /** Several readers on one screen share the heap: shrink this view's page caches and drop duplicate native docs. */
     public void limitMemory(int views) {
-        int maxKb = (int) (Runtime.getRuntime().maxMemory() / 1024);
         int n = Math.max(1, views);
-        baseKb = Math.max(8 * 1024, maxKb / (4 * n + 2));
-        baseLowKb = Math.max(2 * 1024, maxKb / (14 * n));
+        sharedViews = n;
+        if (n >= 2 && docB != null) closeDocBAsync();
+        int maxKb = (int) (Runtime.getRuntime().maxMemory() / 1024);
+        baseKb = Math.max(6 * 1024, maxKb / (3 * n + 3));
+        baseLowKb = Math.max(1536, maxKb / (16 * n));
         ensureCapacity();
+    }
+
+    /** Called by multi-window when a pane is hidden (another pane maximised) so it releases its bitmaps. */
+    public void setPaneHidden(boolean hidden) {
+        if (paneHidden == hidden) return;
+        paneHidden = hidden;
+        if (hidden) {
+            cancelJob(jobA); cancelJob(jobB);
+            synchronized (patches) { patches.clear(); }
+            synchronized (lowCache) { lowCache.evictAll(); }
+            synchronized (cache) { cache.evictAll(); }
+            textCache.evictAll();
+            emptyMuPdfStore();
+        } else {
+            synchronized (failures) { failures.clear(); }
+            invalidate();
+            if (needsWork()) kickPump();
+        }
+    }
+
+    /** Called on Activity.onResume() so any pages evicted while backgrounded render right away. */
+    public void onHostResume() {
+        if (destroyed || paneHidden) return;
+        synchronized (failures) { failures.clear(); }
+        invalidate();
+        if (needsWork()) {
+            kickPump();
+            if (sharedViews == 1) kickPumpB();
+        }
     }
 
     private int baseKb = 0, baseLowKb = 0;
 
-    /** Memory (KB) the pages on screen need, plus one spare page: the cache must never be smaller than this. */
+    /** Memory (KB) the pages on screen need in RGB_565, plus spare margin: the cache must never be smaller than this. */
     private int visibleKb() {
         if (pageW1 <= 0 || pageCount == 0) return 0;
-        float pageKb = Math.max(1f, pageW1 * pageW1 * defaultRatio * 4f / 1024f);
+        float rw = renderWidth();
+        float pageKb = Math.max(1f, rw * rw * defaultRatio * 2f * 1.25f / 1024f);
         int vis = Math.max(1, Math.min(pageCount - 1, visLast) - visFirst + 1);
         return (int) Math.min(Integer.MAX_VALUE / 2f, pageKb * (vis + 1));
     }
 
-    /** A cache smaller than the visible pages evicts a page it has just drawn -> white flash -> re-render -> flash... */
+    /** Keep cache large enough for visible pages without allowing 4 split views to exceed the process heap. */
     private void ensureCapacity() {
         int maxKb = (int) (Runtime.getRuntime().maxMemory() / 1024);
-        int need = Math.min(visibleKb(), maxKb / 3);
-        int want = Math.max(baseKb > 0 ? baseKb : cache.maxSize(), need);
-        if (baseKb > 0 && want != cache.maxSize()) { try { cache.resize(want); } catch (Throwable ignored) { } }
-        if (baseLowKb > 0) {
-            int wl = Math.max(baseLowKb, Math.min(need / 3, maxKb / 8));
-            if (wl > lowCache.maxSize()) { try { lowCache.resize(wl); } catch (Throwable ignored) { } }
-        }
+        int capPerView = Math.max(8 * 1024, maxKb / (2 * Math.max(1, sharedViews) + 2));
+        int need = Math.min(visibleKb(), capPerView);
+        int targetCache = baseKb > 0 ? Math.min(capPerView, Math.max(baseKb, need)) : Math.max(cache.maxSize(), need);
+        if (targetCache != cache.maxSize()) { try { cache.resize(targetCache); } catch (Throwable ignored) { } }
+        int maxLow = Math.max(1536, maxKb / (14 * Math.max(1, sharedViews)));
+        int targetLow = baseLowKb > 0 ? Math.min(maxLow, Math.max(baseLowKb, need / 4)) : Math.min(maxLow, lowCache.maxSize());
+        if (targetLow > 0 && targetLow != lowCache.maxSize()) { try { lowCache.resize(targetLow); } catch (Throwable ignored) { } }
     }
     private void host_userScroll() { if (host != null) host.onUserScroll(); }
 
@@ -518,43 +674,55 @@ public class MuPdfView extends View {
     }
 
     private void measureRest(final int n) {
-        if (destroyed) return;
-        if (!visibleReady() && System.currentTimeMillis() - openedAtMs < 8000L) {
-            ui.postDelayed(new Runnable() { @Override public void run() { measureRest(n); } }, 300);
+        measureStep(0, n);
+    }
+
+    /** Gently measures page bounds in small self-chaining chunks so large books never flood native memory or worker queues. */
+    private void measureStep(final int start, final int n) {
+        if (destroyed || start >= n) return;
+        if (paneHidden || (!visibleReady() && System.currentTimeMillis() - openedAtMs < 8000L)) {
+            ui.postDelayed(new Runnable() { @Override public void run() { measureStep(start, n); } }, 350);
             return;
         }
         final int batch = 8;
-        for (int start = 0; start < n; start += batch) {
-            final int a = start, b = Math.min(n, start + batch);
-            submitB(new Task(5, new Runnable() {
-                @Override public void run() {
+        final int a = start, b = Math.min(n, start + batch);
+        final boolean useSingle = sharedViews >= 2;
+        Task task = new Task(5, new Runnable() {
+            @Override public void run() {
+                if (destroyed) return;
+                final float[] w = new float[b - a], h = new float[b - a];
+                final boolean[] s = new boolean[b - a];
+                int measuredNow = 0;
+                for (int i = a; i < b; i++) {
                     if (destroyed) return;
-                    final float[] w = new float[b - a], h = new float[b - a]; final boolean[] s = new boolean[b - a];
-                    for (int i = a; i < b; i++) {
-                        if (sized[i]) { w[i - a] = pw[i]; h[i - a] = ph[i]; s[i - a] = true; continue; }
-                        Page p = null;
-                        try {
-                            p = docB().loadPage(i);
-                            com.artifex.mupdf.fitz.Rect r = p.getBounds();
-                            float ww = r.x1 - r.x0, hh = r.y1 - r.y0;
-                            if (ww > 1 && hh > 1) { w[i - a] = ww; h[i - a] = hh; s[i - a] = true; }
-                        } catch (Throwable ignored) {
-                        } finally { if (p != null) try { p.destroy(); } catch (Throwable ignored) { } }
-                    }
-                    ui.post(new Runnable() { @Override public void run() {
-                        if (destroyed) return;
-                        int ap = anchorPage(); float af = anchorFrac(ap);
-                        boolean changed = false;
-                        for (int i = a; i < b; i++) {
-                            if (s[i - a] && (!sized[i] || pw[i] != w[i - a] || ph[i] != h[i - a])) {
-                                pw[i] = w[i - a]; ph[i] = h[i - a]; sized[i] = true; changed = true;
-                            }
-                        }
-                        if (changed) { relayout(false); restoreAnchor(ap, af); invalidate(); }
-                    } });
+                    if (sized[i]) { w[i - a] = pw[i]; h[i - a] = ph[i]; s[i - a] = true; continue; }
+                    Page p = null;
+                    try {
+                        Document d = useSingle ? doc : docB();
+                        if (d == null) return;
+                        p = d.loadPage(i);
+                        com.artifex.mupdf.fitz.Rect r = p.getBounds();
+                        float ww = r.x1 - r.x0, hh = r.y1 - r.y0;
+                        if (ww > 1 && hh > 1) { w[i - a] = ww; h[i - a] = hh; s[i - a] = true; measuredNow++; }
+                    } catch (Throwable ignored) {
+                    } finally { if (p != null) try { p.destroy(); } catch (Throwable ignored) { } }
                 }
-            }));
-        }
+                if (measuredNow > 0 && (b % 64 == 0)) emptyMuPdfStore();
+                ui.post(new Runnable() { @Override public void run() {
+                    if (destroyed) return;
+                    int ap = anchorPage(); float af = anchorFrac(ap);
+                    boolean changed = false;
+                    for (int i = a; i < b; i++) {
+                        if (s[i - a] && (!sized[i] || pw[i] != w[i - a] || ph[i] != h[i - a])) {
+                            pw[i] = w[i - a]; ph[i] = h[i - a]; sized[i] = true; changed = true;
+                        }
+                    }
+                    if (changed) { relayout(false); restoreAnchor(ap, af); invalidate(); }
+                    if (b < n) ui.postDelayed(new Runnable() { @Override public void run() { measureStep(b, n); } }, useSingle ? 60 : 20);
+                } });
+            }
+        });
+        if (useSingle) submit(task); else submitB(task);
     }
 
     private List<OutlineItem> loadOutlineSafe() {
@@ -749,11 +917,14 @@ public class MuPdfView extends View {
                 java.util.Map<Integer, Bitmap> old;
                 synchronized (cache) { old = cache.snapshot(); cache.evictAll(); }
                 synchronized (lowCache) {
-                    long kb = 0; for (Bitmap b : old.values()) kb += b.getByteCount() / 1024;
+                    lowCache.evictAll();
                     int maxKb = (int) (Runtime.getRuntime().maxMemory() / 1024);
-                    int cap = (int) Math.min(kb + lowCache.size(), maxKb / 6);
-                    if (cap > lowCache.maxSize()) { try { lowCache.resize(cap); } catch (Throwable ignored) { } }
-                    for (java.util.Map.Entry<Integer, Bitmap> e : old.entrySet()) lowCache.put(e.getKey(), e.getValue());
+                    int cap = Math.max(2 * 1024, maxKb / (14 * Math.max(1, sharedViews)));
+                    try { lowCache.resize(cap); } catch (Throwable ignored) { }
+                    for (java.util.Map.Entry<Integer, Bitmap> e : old.entrySet()) {
+                        Bitmap b = e.getValue();
+                        if (b != null && !b.isRecycled()) lowCache.put(e.getKey(), b);
+                    }
                 }
                 synchronized (patches) { patches.clear(); }
             }
@@ -777,7 +948,7 @@ public class MuPdfView extends View {
 
     @Override protected void onDraw(Canvas canvas) {
         canvas.drawColor(bgColor);
-        if (pageCount == 0 || top1 == null) return;
+        if (pageCount == 0 || top1 == null || paneHidden) return;
         int vw = getWidth(), vh = getHeight();
         float cw = contentW();
         float left0 = (cw - pageW1 * zoom) / 2f - scrollX;
@@ -794,11 +965,18 @@ public class MuPdfView extends View {
             fill.setColor(pageColor);
             canvas.drawRect(dst, fill);
             Bitmap b = cache.get(i);
-            if (b == null) b = lowCache.get(i);
+            if (b != null && b.isRecycled()) { cache.remove(i); b = null; }
+            if (b == null) {
+                b = lowCache.get(i);
+                if (b != null && b.isRecycled()) { lowCache.remove(i); b = null; }
+            }
             if (b != null) canvas.drawBitmap(b, null, dst, bmpPaint);
             Patch pt;
-            synchronized (patches) { pt = patches.get(i); }
-            if (pt != null && pt.bmp != null && !pt.bmp.isRecycled()) {
+            synchronized (patches) {
+                pt = patches.get(i);
+                if (pt != null && (pt.bmp == null || pt.bmp.isRecycled())) { patches.remove(i); pt = null; }
+            }
+            if (pt != null) {
                 float k = zoom / pt.zoom;
                 float pl = left0 + pt.x * k, ptp = t + pt.y * k;
                 patchRect.set(pl, ptp, pl + pt.w * k, ptp + pt.h * k);
@@ -816,8 +994,8 @@ public class MuPdfView extends View {
         if (flashId != null) {
             if (SystemClock.uptimeMillis() - flashStart > 1600L) flashId = null; else postInvalidateOnAnimation();
         }
-        if (!flinging && !scrubbing) prefetchText(first, last);
-        if (needsWork()) { kickPump(); kickPumpB(); }
+        if (!flinging && !scrubbing && sharedViews <= 2) prefetchText(first, last);
+        if (needsWork()) { kickPump(); if (sharedViews == 1) kickPumpB(); }
         if (dim > 0.001f) canvas.drawRect(0, 0, vw, vh, dimPaint);
         if (zoom > 1.15f && !scaling && scroller.isFinished()) scheduleDetailOnce();
     }
@@ -841,27 +1019,35 @@ public class MuPdfView extends View {
         int ahead = scrollDir >= 0 ? 1 : -1;
         int lookAhead = adaptiveLookAhead(last - first + 1);
         for (int k = 1; k <= lookAhead; k++) { int i = ahead > 0 ? last + k : first - k; if (i >= 0 && i < pageCount) c.add(i); }
-        for (int k = 1; k <= 1; k++) { int i = ahead > 0 ? first - k : last + k; if (i >= 0 && i < pageCount) c.add(i); }
+        if (lookAhead > 0) {
+            int i = ahead > 0 ? first - 1 : last + 1;
+            if (i >= 0 && i < pageCount) c.add(i);
+        }
         int[] out = new int[c.size()];
         for (int i = 0; i < out.length; i++) out[i] = c.get(i);
         return out;
     }
 
     private int adaptiveLookAhead(int visCount) {
-        float pageKb = Math.max(1f, pageW1 * pageW1 * defaultRatio * 4f / 1024f);
+        float rw = renderWidth();
+        float pageKb = Math.max(1f, rw * rw * defaultRatio * 2f * 1.25f / 1024f);
         int fit = (int) (cache.maxSize() / pageKb);
         int spare = fit - visCount - 1;
-        return Math.max(0, Math.min(3, spare));
+        int maxAhead = sharedViews >= 3 ? 1 : (sharedViews == 2 ? 2 : 3);
+        return Math.max(0, Math.min(maxAhead, spare));
     }
 
     private boolean needsWork() {
-        if (pageCount == 0 || destroyed) return false;
-        for (int i : candidates()) if (cache.get(i) == null && !coolingDown(i)) return true;
+        if (pageCount == 0 || destroyed || paneHidden) return false;
+        for (int i : candidates()) {
+            Bitmap b = cache.get(i);
+            if ((b == null || b.isRecycled()) && !coolingDown(i)) return true;
+        }
         return false;
     }
 
     private void kickPumpB() {
-        if (destroyed || flinging) return;
+        if (destroyed || flinging || paneHidden || sharedViews >= 2) return;
         if (pumpingB.compareAndSet(false, true)) submitB(new Task(3, pumpTaskB));
     }
 
@@ -869,14 +1055,15 @@ public class MuPdfView extends View {
         @Override public void run() {
             boolean more = false;
             try {
-                if (destroyed || pageCount == 0 || flinging || (scrubbing && avgFullMs > 150f)) return;
+                if (destroyed || paneHidden || sharedViews >= 2 || pageCount == 0 || flinging || (scrubbing && avgFullMs > 150f)) return;
                 if (!visibleReady()) return;
                 int[] cand = candidates();
                 int visCount = Math.max(0, Math.min(pageCount - 1, visLast) - visFirst + 1);
-                int vw = Math.max(1, (int) pageW1);
+                int vw = renderWidth();
                 for (int k = visCount; k < cand.length; k++) {
                     int i = cand[k];
-                    if (cache.get(i) == null && !coolingDown(i) && inFlight.add(i)) {
+                    Bitmap existing = cache.get(i);
+                    if ((existing == null || existing.isRecycled()) && !coolingDown(i) && inFlight.add(i)) {
                         try { renderInto(docB(), i, vw, cache, true); } finally { inFlight.remove(i); }
                         more = true; return;
                     }
@@ -896,13 +1083,16 @@ public class MuPdfView extends View {
             } catch (Throwable ignored) {
             } finally {
                 pumpingB.set(false);
-                if (more && !destroyed) kickPumpB();
+                if (!destroyed && !paneHidden) {
+                    if (more && sharedViews == 1) kickPumpB();
+                    if (hasVisibleMiss()) kickPump();
+                }
             }
         }
     };
 
     private void kickPump() {
-        if (destroyed) return;
+        if (destroyed || paneHidden) return;
         if (pumping.compareAndSet(false, true)) submit(new Task(1, pumpTask));
     }
 
@@ -910,13 +1100,16 @@ public class MuPdfView extends View {
         @Override public void run() {
             boolean more = false;
             try {
-                if (destroyed || doc == null || (scrubbing && avgFullMs > 150f)) return;
+                if (destroyed || paneHidden || doc == null || (scrubbing && avgFullMs > 150f)) return;
                 int[] cand = candidates();
-                int vw = Math.max(1, (int) pageW1);
+                int vw = renderWidth();
                 int visCount = Math.max(0, Math.min(pageCount - 1, visLast) - visFirst + 1);
                 for (int k = 0; k < cand.length; k++) {
                     int i = cand[k];
-                    if (k < visCount && avgFullMs > 90f && cache.get(i) == null && lowCache.get(i) == null && !coolingDown(i) && !diskHas(i, vw)) {
+                    Bitmap cur = cache.get(i);
+                    Bitmap low = lowCache.get(i);
+                    if (k < visCount && avgFullMs > 90f && (cur == null || cur.isRecycled())
+                            && (low == null || low.isRecycled()) && !coolingDown(i) && !inFlight.contains(i) && !diskHas(i, vw)) {
                         renderInto(doc, i, Math.max(1, vw / 3), lowCache, false);
                         more = true; return;
                     }
@@ -924,7 +1117,8 @@ public class MuPdfView extends View {
                 int limit = flinging ? Math.min(visCount, cand.length) : cand.length;
                 for (int k = 0; k < limit; k++) {
                     int i = cand[k];
-                    if (cache.get(i) == null && !coolingDown(i) && inFlight.add(i)) {
+                    Bitmap cur = cache.get(i);
+                    if ((cur == null || cur.isRecycled()) && !coolingDown(i) && inFlight.add(i)) {
                         try { renderInto(doc, i, vw, cache, false); } finally { inFlight.remove(i); }
                         more = true; return;
                     }
@@ -932,33 +1126,38 @@ public class MuPdfView extends View {
             } catch (Throwable ignored) {
             } finally {
                 pumping.set(false);
-                if (more && !destroyed) kickPump();
+                if (!destroyed && !paneHidden && (more || hasVisibleMiss())) kickPump();
             }
         }
     };
 
-    private void prefetchInto(Document d, int i, int w) {
+    private void prefetchInto(Document d, final int i, int w) {
         Page p = null;
         final Job job = new Job(i, newCookie(), true);
         jobB = job;
-        boolean failed = false;
         try {
+            if (destroyed || paneHidden || d == null) return;
             p = d.loadPage(i);
             com.artifex.mupdf.fitz.Rect b = p.getBounds();
             float rbw = b.x1 - b.x0, rbh = b.y1 - b.y0;
             float ratio = (rbw > 1 && rbh > 1) ? rbh / rbw : defaultRatio;
             int h = Math.max(1, Math.round(w * ratio));
-            Bitmap bm = renderPatch(p, w, h, 0, 0, w, h, job.cookie);
-            if (job.cancelled) bm = null;
-            if (bm != null) { diskSave(i, w, bm); try { bm.recycle(); } catch (Throwable ignored) { } }
-            else if (!job.cancelled) failed = true;
-        } catch (Throwable t) {
-            if (!job.cancelled) failed = true;
+            Bitmap bm = renderPatch(p, w, h, 0, 0, w, h, job);
+            if (bm != null) {
+                if (!job.cancelled) diskSave(i, w, bm);
+                try { bm.recycle(); } catch (Throwable ignored) { }
+            }
+        } catch (OutOfMemoryError oom) {
+            relieveMemoryPressure(this);
+        } catch (Throwable ignored) {
         } finally {
             if (p != null) try { p.destroy(); } catch (Throwable ignored) { }
             if (jobB == job) jobB = null;
+            // If the user scrolled onto this page while disk prefetch held inFlight, wake the main renderer immediately.
+            if (!destroyed && !paneHidden && i >= visFirst && i <= visLast && cache.get(i) == null) {
+                ui.post(new Runnable() { @Override public void run() { if (!destroyed && !paneHidden) { invalidate(); kickPump(); } } });
+            }
         }
-        if (failed) noteFailure(i);
     }
 
     private void renderInto(Document d, final int i, int w, LruCache<Integer, Bitmap> target, boolean onB) {
@@ -969,6 +1168,7 @@ public class MuPdfView extends View {
         if (onB) jobB = job; else jobA = job;
         boolean failed = false;
         try {
+            if (destroyed || paneHidden || d == null) return;
             p = d.loadPage(i);
             com.artifex.mupdf.fitz.Rect b = p.getBounds();
             rbw = b.x1 - b.x0; rbh = b.y1 - b.y0;
@@ -977,24 +1177,65 @@ public class MuPdfView extends View {
             Bitmap bm = null;
             boolean fromDisk = false;
             if (target == cache) { bm = diskLoad(i, w); fromDisk = bm != null; }
-            if (bm == null) bm = renderPatch(p, w, h, 0, 0, w, h, job.cookie);
-            if (job.cancelled) bm = null;
-            if (bm != null) {
-                target.put(i, bm);
-                clearFailure(i);
-                if (target == cache && !fromDisk) {
-                    long ms = (System.nanoTime() - t0) / 1000000L;
-                    avgFullMs = avgFullMs * 0.7f + ms * 0.3f;
-                    if (ms > 250L) diskSave(i, w, bm);
+            if (bm == null) {
+                try {
+                    bm = renderPatch(p, w, h, 0, 0, w, h, job);
+                } catch (OutOfMemoryError oom) {
+                    relieveMemoryPressure(this);
+                    if (!job.cancelled && !destroyed && !paneHidden) {
+                        int rw2 = w > 480 ? Math.max(360, (w * 3) / 4) : w;
+                        int rh2 = Math.max(1, Math.round(rw2 * ratio));
+                        bm = renderPatch(p, rw2, rh2, 0, 0, rw2, rh2, job);
+                    }
+                } catch (Throwable err) {
+                    if (!job.cancelled && !destroyed && !paneHidden) {
+                        relieveMemoryPressure(this);
+                        bm = renderPatch(p, w, h, 0, 0, w, h, job);
+                    }
                 }
-            } else if (!job.cancelled) failed = true;
+            }
+            if (job.cancelled || destroyed || paneHidden) {
+                if (bm != null && !bm.isRecycled()) try { bm.recycle(); } catch (Throwable ignored) { }
+                bm = null;
+            }
+            if (bm != null && !bm.isRecycled()) {
+                boolean isVis = i >= visFirst && i <= visLast;
+                if (target == cache) {
+                    int bmKb = bm.getByteCount() / 1024;
+                    if (!isVis && cache.maxSize() < visibleKb() + bmKb * 2) {
+                        // Cache is too tight for lookahead without risking eviction of visible pages.
+                        try { bm.recycle(); } catch (Throwable ignored) { }
+                    } else {
+                        cache.put(i, bm);
+                        lowCache.remove(i);
+                        clearFailure(i);
+                        if (!fromDisk) {
+                            long ms = (System.nanoTime() - t0) / 1000000L;
+                            avgFullMs = avgFullMs * 0.7f + ms * 0.3f;
+                            if (ms > 250L && sharedViews == 1 && !job.cancelled) diskSave(i, w, bm);
+                            int stride = sharedViews >= 2 ? 6 : 10;
+                            if (RENDERS_SINCE_STORE_TRIM.incrementAndGet() >= stride) {
+                                RENDERS_SINCE_STORE_TRIM.set(0);
+                                emptyMuPdfStore();
+                            }
+                        }
+                    }
+                } else {
+                    target.put(i, bm);
+                }
+            } else if (!job.cancelled && !destroyed && !paneHidden) {
+                failed = true;
+            }
+        } catch (OutOfMemoryError oom) {
+            relieveMemoryPressure(this);
+            if (!job.cancelled) failed = true;
         } catch (Throwable t) {
             if (!job.cancelled) failed = true;
         } finally {
             if (p != null) try { p.destroy(); } catch (Throwable ignored) { }
             if (onB) { if (jobB == job) jobB = null; } else { if (jobA == job) jobA = null; }
         }
-        if (failed) noteFailure(i);
+        if (failed && target == cache) noteFailure(i);
         final float fw = rbw, fh = rbh;
         ui.post(new Runnable() { @Override public void run() {
             if (destroyed) return;
@@ -1007,31 +1248,88 @@ public class MuPdfView extends View {
         } });
     }
 
-    private static Bitmap renderPatch(Page p, int pageW, int pageH, int px, int py, int pw, int ph) throws Exception {
-        return renderPatch(p, pageW, pageH, px, py, pw, ph, null);
+    /** Converts finished opaque ARGB_8888 page bitmaps to RGB_565 (50% less RAM and GPU texture memory). */
+    private static Bitmap toCompact(Bitmap src) {
+        if (src == null || src.isRecycled()) return src;
+        if (src.getConfig() == Bitmap.Config.RGB_565) {
+            try { src.prepareToDraw(); } catch (Throwable ignored) { }
+            return src;
+        }
+        try {
+            Bitmap dst = src.copy(Bitmap.Config.RGB_565, false);
+            if (dst != null) {
+                src.recycle();
+                try { dst.prepareToDraw(); } catch (Throwable ignored) { }
+                return dst;
+            }
+        } catch (Throwable ignored) { }
+        try { src.prepareToDraw(); } catch (Throwable ignored) { }
+        return src;
     }
 
-    private static Bitmap renderPatch(Page p, int pageW, int pageH, int px, int py, int pw, int ph, Object cookie) throws Exception {
+    /** Fast grid probe used only after a MuPDF exception to detect an unrendered blank-white canvas. */
+    private static boolean isBlankWhite(Bitmap bm) {
+        if (bm == null || bm.isRecycled()) return true;
+        int w = bm.getWidth(), h = bm.getHeight();
+        if (w <= 0 || h <= 0) return true;
+        int stepX = Math.max(1, w / 16), stepY = Math.max(1, h / 16);
+        for (int y = stepY / 2; y < h; y += stepY) {
+            for (int x = stepX / 2; x < w; x += stepX) {
+                int px = bm.getPixel(x, y);
+                if ((px & 0xFFFFFF) != 0xFFFFFF) return false;
+            }
+        }
+        return true;
+    }
+
+    private static Bitmap renderPatch(Page p, int pageW, int pageH, int px, int py, int pw, int ph) throws Exception {
+        return renderPatch(p, pageW, pageH, px, py, pw, ph, (Job) null);
+    }
+
+    private static Bitmap renderPatch(Page p, int pageW, int pageH, int px, int py, int pw, int ph, Job job) throws Exception {
+        if (job != null && job.cancelled) return null;
         com.artifex.mupdf.fitz.Rect b = p.getBounds();
         float bw = Math.max(1f, b.x1 - b.x0), bh = Math.max(1f, b.y1 - b.y0);
         float sx = pageW / bw, sy = pageH / bh;
         com.artifex.mupdf.fitz.Matrix ctm = new com.artifex.mupdf.fitz.Matrix(sx, 0f, 0f, sy, -b.x0 * sx, -b.y0 * sy);
         Bitmap bm = Bitmap.createBitmap(Math.max(1, pw), Math.max(1, ph), Bitmap.Config.ARGB_8888);
         bm.eraseColor(Color.WHITE);
-        com.artifex.mupdf.fitz.Device dev = newDrawDevice(bm, px, py);
+        com.artifex.mupdf.fitz.Device dev = null;
         try {
+            dev = newDrawDevice(bm, px, py);
+            Object cookie = job != null ? job.cookie : null;
             try {
                 p.run(dev, ctm, (com.artifex.mupdf.fitz.Cookie) cookie);
                 dev.close();
             } catch (OutOfMemoryError oom) {
+                try { bm.recycle(); } catch (Throwable ignored) { }
                 throw oom;
             } catch (Throwable runError) {
+                if (job != null && job.cancelled) {
+                    try { bm.recycle(); } catch (Throwable ignored) { }
+                    return null;
+                }
+                String msg = String.valueOf(runError.getMessage()).toLowerCase(java.util.Locale.ROOT);
+                boolean fatal = msg.contains("mem") || msg.contains("alloc") || msg.contains("abort") || msg.contains("cancel") || isBlankWhite(bm);
+                if (fatal) {
+                    try { bm.recycle(); } catch (Throwable ignored) { }
+                    throw new RuntimeException("MuPDF render failed: " + msg, runError);
+                }
             }
+        } catch (OutOfMemoryError oom) {
+            if (!bm.isRecycled()) try { bm.recycle(); } catch (Throwable ignored) { }
+            throw oom;
+        } catch (Exception ex) {
+            if (!bm.isRecycled()) try { bm.recycle(); } catch (Throwable ignored) { }
+            throw ex;
         } finally {
-            try { dev.destroy(); } catch (Throwable ignored) { }
+            if (dev != null) try { dev.destroy(); } catch (Throwable ignored) { }
         }
-        try { bm.prepareToDraw(); } catch (Throwable ignored) { }
-        return bm;
+        if (job != null && job.cancelled) {
+            try { bm.recycle(); } catch (Throwable ignored) { }
+            return null;
+        }
+        return toCompact(bm);
     }
 
     private static com.artifex.mupdf.fitz.Device newDrawDevice(Bitmap bm, int px, int py) throws Exception {
@@ -1053,7 +1351,7 @@ public class MuPdfView extends View {
     private void scheduleDetailOnce() { if (!detailQueued) { detailQueued = true; postDelayed(detailRunnable, 90); } }
 
     private void requestDetail() {
-        if (destroyed || pageCount == 0 || zoom <= 1.15f || top1 == null) return;
+        if (destroyed || paneHidden || pageCount == 0 || zoom <= 1.15f || top1 == null) return;
         int vw = getWidth(), vh = getHeight();
         float cw = contentW();
         float left0 = (cw - pageW1 * zoom) / 2f - scrollX;
@@ -1080,7 +1378,11 @@ public class MuPdfView extends View {
             java.util.Iterator<Map.Entry<Integer, Patch>> it = patches.entrySet().iterator();
             while (it.hasNext()) {
                 Patch pt = it.next().getValue();
-                if (pt.page0 < first - 1 || pt.page0 > last + 1 || Math.abs(pt.zoom - zoom) > 0.35f * zoom) it.remove();
+                if (pt.page0 < first || pt.page0 > last || Math.abs(pt.zoom - zoom) > 0.35f * zoom) it.remove();
+            }
+            while (patches.size() > 2) {
+                java.util.Iterator<Integer> ki = patches.keySet().iterator();
+                if (ki.hasNext()) { ki.next(); ki.remove(); } else break;
             }
         }
     }
@@ -1088,21 +1390,33 @@ public class MuPdfView extends View {
     private void requestPatch(final int i, final float z, final int pageWpx, final int pageHpx,
                               final int x, final int y, final int w, final int h) {
         synchronized (pendingPatch) { if (!pendingPatch.add(i)) return; }
-        submitB(new Task(2, new Runnable() {
+        final boolean useSingle = sharedViews >= 2;
+        Task task = new Task(2, new Runnable() {
             @Override public void run() {
                 Bitmap bm = null;
                 try {
-                    if (!destroyed && i >= visFirst - 1 && i <= visLast + 1 && Math.abs(curZoomForTasks - z) < 0.05f) {
-                        Page p = docB().loadPage(i);
-                        try { bm = renderPatch(p, pageWpx, pageHpx, x, y, w, h); }
-                        finally { try { p.destroy(); } catch (Throwable ignored) { } }
+                    if (!destroyed && !paneHidden && i >= visFirst - 1 && i <= visLast + 1 && Math.abs(curZoomForTasks - z) < 0.05f) {
+                        Document d = useSingle ? doc : docB();
+                        if (d != null) {
+                            int maxDim = sharedViews >= 2 ? 1280 : 1800;
+                            float scale = Math.min(1f, Math.min((float) maxDim / Math.max(1, w), (float) maxDim / Math.max(1, h)));
+                            int rpW = Math.max(1, Math.round(pageWpx * scale));
+                            int rpH = Math.max(1, Math.round(pageHpx * scale));
+                            int rx = Math.round(x * scale), ry = Math.round(y * scale);
+                            int rw = Math.max(1, Math.round(w * scale)), rh = Math.max(1, Math.round(h * scale));
+                            Page p = d.loadPage(i);
+                            try { bm = renderPatch(p, rpW, rpH, rx, ry, rw, rh); }
+                            finally { try { p.destroy(); } catch (Throwable ignored) { } }
+                        }
                     }
+                } catch (OutOfMemoryError oom) {
+                    relieveMemoryPressure(MuPdfView.this);
                 } catch (Throwable ignored) { }
                 final Bitmap result = bm;
                 ui.post(new Runnable() { @Override public void run() {
                     synchronized (pendingPatch) { pendingPatch.remove(i); }
-                    if (destroyed) return;
-                    if (result != null) {
+                    if (destroyed || paneHidden) return;
+                    if (result != null && !result.isRecycled()) {
                         Patch pt = new Patch(); pt.page0 = i; pt.zoom = z; pt.x = x; pt.y = y; pt.w = w; pt.h = h; pt.bmp = result;
                         synchronized (patches) { patches.put(i, pt); }
                         invalidate();
@@ -1110,7 +1424,8 @@ public class MuPdfView extends View {
                     }
                 } });
             }
-        }));
+        });
+        if (useSingle) submit(task); else submitB(task);
     }
 
     // ================================================================= touch
@@ -1186,16 +1501,19 @@ public class MuPdfView extends View {
         if (query == null || query.trim().isEmpty() || pageCount == 0) { if (listener != null) listener.onProgress(0, true); return; }
         final String q = query.trim();
         final int n = pageCount, batch = 4;
+        final boolean useSingle = sharedViews >= 2;
         for (int start = 0; start < n; start += batch) {
             final int a = start, b = Math.min(n, start + batch);
-            submitB(new Task(6, new Runnable() {
+            Task task = new Task(6, new Runnable() {
                 @Override public void run() {
                     if (destroyed || token != searchToken) return;
                     final List<Hit> found = new ArrayList<>();
                     for (int i = a; i < b && token == searchToken; i++) {
                         Page p = null;
                         try {
-                            p = docB().loadPage(i);
+                            Document d = useSingle ? doc : docB();
+                            if (d == null) break;
+                            p = d.loadPage(i);
                             collect(p, q, i, found);
                         } catch (Throwable ignored) {
                         } finally { if (p != null) try { p.destroy(); } catch (Throwable ignored) { } }
@@ -1209,7 +1527,8 @@ public class MuPdfView extends View {
                         if (listener != null) listener.onProgress(hits.size(), done);
                     } });
                 }
-            }));
+            });
+            if (useSingle) submit(task); else submitB(task);
         }
     }
 
@@ -1486,20 +1805,23 @@ public class MuPdfView extends View {
     }
 
     private void prefetchText(int first, int last) {
-        if (pageCount == 0) return;
-        int lim = Math.min(Math.min(last, first + 2), pageCount - 1);
+        if (pageCount == 0 || paneHidden || sharedViews >= 3) return;
+        final boolean useSingle = sharedViews >= 2;
+        int lim = Math.min(Math.min(last, first + (useSingle ? 0 : 2)), pageCount - 1);
         for (int i = first; i <= lim; i++) {
             if (textCache.get(i) != null || !textLoading.add(i)) continue;
             final int pg = i;
-            submitB(new Task(4, new Runnable() {
+            Task task = new Task(4, new Runnable() {
                 @Override public void run() {
                     try {
-                        if (!destroyed) textCache.put(pg, loadText(docB(), pg));
+                        Document d = useSingle ? doc : docB();
+                        if (!destroyed && d != null) textCache.put(pg, loadText(d, pg));
                     } catch (Throwable t) {
                         textCache.put(pg, PageText.empty(true));
                     } finally { textLoading.remove(pg); }
                 }
-            }));
+            });
+            if (useSingle) submit(task); else submitB(task);
         }
     }
 
@@ -2233,16 +2555,23 @@ public class MuPdfView extends View {
 
     // ================================================================= lifecycle
     public void trimMemory(int level) {
-        if (level < 15) return;
-        int keep = visibleKb();
-        if (level >= 40) synchronized (lowCache) { lowCache.evictAll(); }
-        synchronized (patches) { if (level >= 40) patches.clear(); }
-        int div = level >= 60 ? 4 : 2;
-        synchronized (cache) { cache.trimToSize(Math.max(keep, cache.size() / div)); }
+        if (level < 10) return;
+        emptyMuPdfStore();
+        if (level >= 15 || paneHidden) {
+            synchronized (lowCache) { lowCache.evictAll(); }
+            synchronized (patches) { patches.clear(); }
+            textCache.evictAll();
+        }
+        if (paneHidden || level >= 60) {
+            synchronized (cache) { cache.evictAll(); }
+        } else {
+            evictNonVisible(level >= 15);
+        }
     }
 
     public void destroy() {
         destroyed = true;
+        unregisterView(this);
         searchToken++;
         cancelJob(jobA); cancelJob(jobB);
         removeCallbacks(detailRunnable);
@@ -2252,6 +2581,7 @@ public class MuPdfView extends View {
             @Override public void run() {
                 try { if (doc != null) doc.destroy(); } catch (Throwable ignored) { }
                 doc = null;
+                emptyMuPdfStore();
             }
         }));
         submitB(new Task(0, new Runnable() {

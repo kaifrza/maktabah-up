@@ -1,4 +1,4 @@
-package com.maktabah.kaif;
+package ak.maktabah.com;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -180,6 +180,11 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
 
         if (path == null || !new File(path).exists()) { finishWith("File not found"); return; }
         view.open(path, null, startPage0, startFrac);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (view != null) view.onHostResume();
     }
 
     @Override protected void onPause() {
@@ -862,7 +867,7 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
     }
 
     private boolean multiAvailable() {
-        try { Class.forName("com.maktabah.kaif.MuMultiActivity"); return true; } catch (Throwable e) { return false; }
+        try { Class.forName("ak.maktabah.com.MuMultiActivity"); return true; } catch (Throwable e) { return false; }
     }
 
     private void showBookPicker() {
@@ -1581,6 +1586,7 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
 
     @Override public void onTrimMemory(int level) {
         super.onTrimMemory(level);
+        MuPdfView.emptyMuPdfStore();
         if (view != null) view.trimMemory(level);
     }
 }

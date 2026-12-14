@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - '**.zip'
+      - '!backups/**'
   workflow_dispatch:
     inputs:
       zip_file:
@@ -55,7 +56,7 @@ jobs:
           delete_zip_raw = (os.environ.get("INPUT_DELETE") or "true").strip().lower()
           delete_zip = delete_zip_raw != "false"
 
-          skip_roots = {".git", "node_modules", "dist", ".github"}
+          skip_roots = {".git", "node_modules", "dist", ".github", "backups", "_apk_build"}
 
           def find_zip_files():
               found = []

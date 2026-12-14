@@ -1,0 +1,31 @@
+v1.28 — Fix PDF page blanking (Normal + Multi-Window) & Package ID ak.maktabah.com
+==================================================================================
+
+1. Fixed PDF pages turning blank after reading/scrolling (both Normal & Multi-Window readers)
+   - Stopped renderPatch() from silently swallowing MuPDF native C OOM/abort errors and
+     returning blank white bitmaps, so blank pages are never cached in RAM or saved to the
+     mu_pages disk cache (bumped disk cache key to v2 to discard any previously cached blanks).
+   - Added MuPDF native fz_store flushing via Context.emptyStore() periodically, on memory
+     pressure, and on Android onTrimMemory() callbacks.
+   - Converted cached page bitmaps from ARGB_8888 to RGB_565 after native draw (cutting
+     bitmap RAM & GPU texture usage by 50%), and capped full-page render widths cleanly
+     (1280px single pane, 960px 2-pane, 840px 3-pane, 720px 4-pane).
+   - In multi-window split mode (2–4 books), disabled duplicate docB/execB instances (cutting
+     4-pane native MuPDF Documents & worker threads from 8 down to 4) and stopped speculative
+     background text prefetch for 3+ panes.
+   - Fixed missed render wake-up races in pumpTask / prefetchInto, protected visible pages from
+     lookahead eviction and trimMemory(), prevented unbounded lowCache growth on layout resize,
+     shortened retry cooldowns (1s–5s), and added onHostResume() + setPaneHidden() lifecycle
+     hooks in MuReaderActivity and MuMultiActivity.
+   - Enabled android:largeHeap="true" in AndroidManifest.xml during APK builds.
+
+2. Package Name / Application ID changed to ak.maktabah.com
+   - Updated all Java package declarations, Class.forName lookups, widget intents,
+     taskAffinity, Capacitor appId, and CI build paths from com.maktabah.kaif to
+     ak.maktabah.com so this build installs side-by-side without replacing the existing app.
+
+3. CI APK Build & Versioned Zip Backups
+   - Updated build-apk.yml (synced to .github/workflows/build-apk.yml) to build directly
+     from maktabah-app/ in an isolated _apk_build/ directory and automatically save a
+     version-tagged zip backup in backups/maktabah-<BUILD_TAG>.zip on every run.
+   - Updated extract-zip.yml to ignore backups/** so saved version zips are never re-extracted.

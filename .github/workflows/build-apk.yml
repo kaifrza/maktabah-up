@@ -1,0 +1,587 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'maktabah-app/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+    inputs:
+      debuggable:
+        description: "Build a DEBUG apk with WebView debugging (chrome://inspect). Leave off for the production RELEASE apk."
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Choose build type & detect version
+        run: |
+          if [ "${{ github.event.inputs.debuggable }}" = "true" ]; then
+            echo "BUILD_TYPE=Debug" >> "$GITHUB_ENV"
+            echo "APK_PATH=_apk_build/android/app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
+            echo "APK_LABEL=debug" >> "$GITHUB_ENV"
+          else
+            echo "BUILD_TYPE=Release" >> "$GITHUB_ENV"
+            echo "APK_PATH=_apk_build/android/app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_ENV"
+            echo "APK_LABEL=release" >> "$GITHUB_ENV"
+          fi
+          APP_VERSION=$(grep -oE 'BUILD_TAG\s*=\s*"[^"]+"' maktabah-app/js/features/download-manager.js 2>/dev/null | head -n 1 | sed -E 's/.*"([^"]+)"/\1/' || true)
+          [ -n "$APP_VERSION" ] || APP_VERSION="v1.0"
+          echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
+          echo "Building $APP_VERSION: $(grep BUILD_TYPE "$GITHUB_ENV")"
+
+      - name: Save versioned backup zip
+        run: |
+          python3 - <<'PY'
+          import os, hashlib, tempfile, shutil, zipfile
+          from pathlib import Path
+
+          src = Path("maktabah-app")
+          if not (src / "index.html").is_file():
+              print("::warning::maktabah-app/index.html not found - skipping versioned backup zip.")
+              raise SystemExit(0)
+
+          ver = os.environ.get("APP_VERSION", "v1.0").strip() or "v1.0"
+          backups_dir = Path("backups")
+          backups_dir.mkdir(parents=True, exist_ok=True)
+          out_zip = backups_dir / f"maktabah-{ver}.zip"
+
+          skip_dirs = {".git", "__MACOSX", "node_modules"}
+          skip_files = {".DS_Store", "Thumbs.db"}
+
+          files = []
+          for root, dirs, fnames in os.walk(src):
+              dirs[:] = sorted(d for d in dirs if d not in skip_dirs)
+              for fn in sorted(fnames):
+                  if fn in skip_files:
+                      continue
+                  p = Path(root) / fn
+                  if p.is_file():
+                      files.append(p)
+
+          with tempfile.NamedTemporaryFile(suffix=".zip", delete=False) as tf:
+              tmp_path = Path(tf.name)
+
+          try:
+              with zipfile.ZipFile(tmp_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zf:
+                  for p in files:
+                      rel = p.relative_to(src).as_posix()
+                      zi = zipfile.ZipInfo(rel, date_time=(2025, 1, 1, 0, 0, 0))
+                      zi.compress_type = zipfile.ZIP_DEFLATED
+                      zi.external_attr = (p.stat().st_mode & 0xFFFF) << 16
+                      zf.writestr(zi, p.read_bytes())
+
+              def sha256(path):
+                  h = hashlib.sha256()
+                  with open(path, "rb") as f:
+                      for chunk in iter(lambda: f.read(65536), b""):
+                          h.update(chunk)
+                  return h.hexdigest()
+
+              changed = not out_zip.is_file() or sha256(out_zip) != sha256(tmp_path)
+              if changed:
+                  shutil.move(str(tmp_path), str(out_zip))
+                  print(f"Updated backup archive: {out_zip} ({out_zip.stat().st_size} bytes, {len(files)} files)")
+              else:
+                  tmp_path.unlink(missing_ok=True)
+                  print(f"Backup archive already up to date: {out_zip}")
+          finally:
+              if tmp_path.exists():
+                  tmp_path.unlink(missing_ok=True)
+          PY
+          BACKUP_FILE="backups/maktabah-${APP_VERSION}.zip"
+          if [ -f "$BACKUP_FILE" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -f "$BACKUP_FILE"
+            if ! git diff --cached --quiet; then
+              git commit -m "Backup Maktabah ${APP_VERSION} zip [skip ci]"
+              git pull --rebase --autostash origin "$GITHUB_REF_NAME" || true
+              git push origin "HEAD:$GITHUB_REF_NAME" || echo "::warning::Could not push backup zip (build continues)."
+            else
+              echo "No backup zip changes to commit."
+            fi
+          fi
+
+      - name: Prepare isolated build workspace
+        run: |
+          rm -rf _apk_build
+          mkdir -p _apk_build/www _apk_build/tools
+          if [ -f maktabah-app/index.html ]; then
+            echo "Building directly from maktabah-app/"
+            cp -a maktabah-app/. _apk_build/www/
+          else
+            echo "maktabah-app/ not found, falling back to newest non-backup zip"
+            ZIP=$(git ls-files | grep -i '\.zip$' | grep -v '^backups/' | while read -r f; do echo "$(git log -1 --format=%ct -- "$f") $f"; done | sort -rn | head -n 1 | cut -d' ' -f2-)
+            echo "Using newest zip: $ZIP"
+            test -n "$ZIP"
+            unzip -oq "$ZIP" -d _apk_build/www
+            if [ ! -f _apk_build/www/index.html ]; then
+              SUB=$(find _apk_build/www -maxdepth 2 -name index.html | head -n 1 | xargs dirname)
+              cp -a "$SUB"/. _apk_build/www/
+            fi
+          fi
+          test -f _apk_build/www/index.html
+          rm -rf _apk_build/www/supabase
+          cp -f _apk_build/www/ci/optimize-web.py _apk_build/tools/ 2>/dev/null || echo "::warning::ci/optimize-web.py not found - assets will not be bundled"
+          rm -rf _apk_build/www/ci _apk_build/www/.github _apk_build/www/saved-workflows
+          echo "Build tag:"
+          grep -n "BUILD_TAG =" _apk_build/www/js/features/download-manager.js
+          echo "Native folder check:"
+          test -f _apk_build/www/native/android/KRDownloaderPlugin.java
+          test -f _apk_build/www/native/android/MainActivity.java
+          test -f _apk_build/www/native/android/open-with-filter.xml
+          test -f _apk_build/www/js/features/library-screen.js
+          for f in MuReaderActivity MuPdfView MuAnnot MuAnnotStore MuInk MuSnap MuDock MuEraser MuWebUi; do
+            test -f _apk_build/www/native/android/$f.java || { echo "::error::$f.java missing - the native reader is required"; exit 1; }
+          done
+          for f in index.html core.js card.js sheets.js menus.js strings.js reader-ui.css; do
+            test -f _apk_build/www/reader-ui/$f || { echo "::error::reader-ui/$f missing - the reader's HTML interface is required"; exit 1; }
+          done
+
+      - name: Capacitor setup
+        working-directory: _apk_build
+        run: |
+          echo '{"name":"maktabah","version":"1.0.0","private":true}' > package.json
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          cat > capacitor.config.json <<'EOF2'
+          {
+            "appId": "ak.maktabah.com",
+            "appName": "Maktabah",
+            "webDir": "www"
+          }
+          EOF2
+          npx cap add android
+
+      - name: Bundle offline library (Supabase)
+        working-directory: _apk_build
+        continue-on-error: true
+        run: |
+          npm i --omit=optional @supabase/supabase-js@2 esbuild
+          mkdir -p www/vendor
+          echo "export { createClient } from '@supabase/supabase-js';" > vendor-entry.js
+          npx esbuild vendor-entry.js --bundle --format=esm --minify --platform=browser --outfile=www/vendor/supabase.js
+          echo "Vendor files:"
+          ls -la www/vendor
+
+      - name: Bundle offline fonts (Noto Naskh Arabic + Plus Jakarta Sans)
+        working-directory: _apk_build
+        continue-on-error: true
+        run: |
+          npm i --omit=optional @fontsource-variable/noto-naskh-arabic @fontsource-variable/plus-jakarta-sans
+          for p in noto-naskh-arabic plus-jakarta-sans; do
+            [ -d node_modules/@fontsource-variable/$p ] || continue
+            mkdir -p www/vendor/fonts/$p
+            cp -r node_modules/@fontsource-variable/$p/files www/vendor/fonts/$p/files
+            cp node_modules/@fontsource-variable/$p/index.css www/vendor/fonts/$p/index.css
+          done
+          python3 - <<'PY'
+          import re, os, glob
+          keep = {"latin", "arabic"}
+          for css in glob.glob("www/vendor/fonts/*/index.css"):
+              d = os.path.dirname(css)
+              t = open(css, encoding="utf-8").read()
+              blocks = re.findall(r"(/\*\s*([\w-]+)\s*\*/\s*@font-face\s*\{.*?\})", t, flags=re.S)
+              if not blocks:
+                  print("no subset blocks in", css, "- keeping all"); continue
+              out = "\n".join(b for b, name in blocks if name in keep) + "\n"
+              used = set(re.findall(r"files/([^)'\"]+)", out))
+              for f in glob.glob(d + "/files/*"):
+                  if os.path.basename(f) not in used:
+                      os.remove(f)
+              open(css, "w", encoding="utf-8").write(out)
+              print(css, "kept", sorted(used))
+          PY
+          python3 - <<'PY'
+          import re, os
+          p = "www/index.html"
+          s = open(p, encoding="utf-8").read()
+          local = ('<link rel="stylesheet" href="./vendor/fonts/noto-naskh-arabic/index.css">\n  '
+                   '<link rel="stylesheet" href="./vendor/fonts/plus-jakarta-sans/index.css">')
+          s2 = re.sub(r'<link rel="stylesheet" href="https://fonts\.googleapis\.com[^>]*>', lambda m: local, s)
+          s2 = re.sub(r'\s*<link rel="preconnect" href="https://fonts\.(googleapis|gstatic)\.com"[^>]*>', '', s2)
+          open(p, "w", encoding="utf-8").write(s2)
+          print("fonts link swapped:", s2 != s)
+          PY
+          echo "Font files:"
+          ls www/vendor/fonts/*/files | head -20
+          grep -n "vendor/fonts" www/index.html || true
+
+      - name: Native Android plugin (Downloads, reader, Open with)
+        working-directory: _apk_build
+        run: |
+          DEST=android/app/src/main/java/ak/maktabah/com
+          mkdir -p "$DEST"
+          cp www/native/android/*.java "$DEST"/
+          mkdir -p android/app/src/main/assets/fonts
+          cp www/assets/fonts/NotoNastaliqUrdu-Regular.ttf www/assets/fonts/Amiri-Regular.ttf android/app/src/main/assets/fonts/
+          ls -la android/app/src/main/assets/fonts
+          cp -r www/native/android/res/. android/app/src/main/res/
+          ls -la "$DEST"
+          python3 - <<'PY'
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p).read()
+          f = open("www/native/android/open-with-filter.xml").read()
+          if "application/pdf" not in s:
+              s = s.replace("</activity>", f + "        </activity>", 1)
+          if "MuMultiActivity" not in s:
+              multi = ('        <activity android:name=".MuMultiActivity" android:exported="false"'
+                       ' android:launchMode="singleTask" android:taskAffinity="ak.maktabah.com.multi"'
+                       ' android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"'
+                       ' android:windowSoftInputMode="adjustResize"'
+                       ' android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />\n'
+                       '        <receiver android:name=".KRMultiWidget" android:exported="false">\n'
+                       '            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>\n'
+                       '            <meta-data android:name="android.appwidget.provider" android:resource="@xml/kr_multi_widget_info" />\n'
+                       '        </receiver>\n')
+              s = s.replace("</application>", multi + "    </application>", 1)
+          if 'android:largeHeap="true"' not in s:
+              s = s.replace("<application", '<application android:largeHeap="true"', 1)
+          if "MANAGE_EXTERNAL_STORAGE" not in s:
+              perms = (
+                  '    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />\n'
+                  '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />\n'
+              )
+              if 'android:requestLegacyExternalStorage=' not in s:
+                  s = s.replace("<application", '<application android:requestLegacyExternalStorage="true"', 1)
+              s = s.replace("<application", perms + "    <application", 1)
+          open(p, "w").write(s)
+          PY
+          rm -rf www/native
+          MF=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />#' "$MF"
+          grep -q "android.permission.VIBRATE" "$MF" || sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.VIBRATE" />#' "$MF"
+          cat "$MF"
+
+      - name: Native pull-to-refresh dependency
+        working-directory: _apk_build
+        run: |
+          python3 - <<'PY'
+          p = "android/app/build.gradle"
+          s = open(p).read()
+          dep = 'implementation "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0"'
+          if "swiperefreshlayout" not in s:
+              s = s.replace("dependencies {", "dependencies {\n    " + dep, 1)
+              open(p, "w").write(s)
+          PY
+          grep -n "swiperefreshlayout" android/app/build.gradle
+
+      - name: MuPDF native reader (dependency + activity)
+        working-directory: _apk_build
+        run: |
+          mkdir -p android/app/libs
+          REPO_AAR=$(ls "$GITHUB_WORKSPACE"/vendor-libs/fitz-*.aar "$GITHUB_WORKSPACE"/vendor-libs/fitz-*.zip 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$REPO_AAR" ] && unzip -tq "$REPO_AAR" >/dev/null 2>&1; then
+            VER=$(basename "$REPO_AAR" | sed -E 's/^fitz-//; s/\.(aar|zip)$//')
+            cp "$REPO_AAR" "android/app/libs/fitz-$VER.aar"
+            echo "Using the MuPDF AAR saved in the repo: $REPO_AAR"
+          else
+            META=$(curl -fsSL --retry 2 --retry-delay 3 --retry-all-errors --connect-timeout 20 --max-time 40 https://maven.ghostscript.com/com/artifex/mupdf/fitz/maven-metadata.xml || true)
+            VER=$(echo "$META" | grep -o '<version>1\.24\.[0-9]*</version>' | sed 's/<[^>]*>//g' | sort -V | tail -1)
+            if [ -z "$VER" ]; then VER=1.24.10; fi
+            echo "Downloading MuPDF fitz $VER"
+            AAR=android/app/libs/fitz-$VER.aar
+            for i in 1 2 3; do
+              if curl -fsSL --retry 2 --retry-delay 5 --retry-all-errors --connect-timeout 30 --max-time 180 -o "$AAR" "https://maven.ghostscript.com/com/artifex/mupdf/fitz/$VER/fitz-$VER.aar" && unzip -tq "$AAR" >/dev/null 2>&1; then
+                echo "MuPDF AAR downloaded: $(ls -la "$AAR")"; break
+              fi
+              rm -f "$AAR"; echo "MuPDF download attempt $i failed"; sleep 10
+            done
+            if [ ! -f "$AAR" ]; then
+              echo "::error::maven.ghostscript.com is not reachable and no MuPDF AAR is saved in the repo. Open https://maven.ghostscript.com/com/artifex/mupdf/fitz/ in a browser, download fitz-<version>.aar, and upload it to the repo as vendor-libs/fitz-<version>.aar (or just re-run later when the server is back)."
+              exit 1
+            fi
+            mkdir -p "$GITHUB_WORKSPACE/vendor-libs"
+            cp "$AAR" "$GITHUB_WORKSPACE/vendor-libs/fitz-$VER.aar"
+            git -C "$GITHUB_WORKSPACE" config user.name "github-actions[bot]"
+            git -C "$GITHUB_WORKSPACE" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git -C "$GITHUB_WORKSPACE" add -f "vendor-libs/fitz-$VER.aar"
+            git -C "$GITHUB_WORKSPACE" commit -m "Save MuPDF fitz $VER AAR (offline build) [skip ci]" || true
+            git -C "$GITHUB_WORKSPACE" pull --rebase --autostash origin "$GITHUB_REF_NAME" || true
+            git -C "$GITHUB_WORKSPACE" push origin "HEAD:$GITHUB_REF_NAME" || echo "::warning::Could not save the MuPDF AAR to the repo (the build continues)."
+          fi
+          echo "$VER" > mupdf-version.txt
+          python3 - <<'PY'
+          import os
+          ver = open("mupdf-version.txt").read().strip()
+          p = "android/app/build.gradle"
+          s = open(p).read()
+          if "fitz" not in s:
+              s = s.replace("dependencies {", "dependencies {\n    implementation(name: 'fitz-%s', ext: 'aar')" % ver, 1)
+          if "flatDir" not in s:
+              s += "\nrepositories {\n    flatDir { dirs 'libs' }\n}\n"
+          open(p, "w").write(s)
+          m = "android/app/src/main/AndroidManifest.xml"
+          t = open(m).read()
+          act = ('        <activity android:name=".MuReaderActivity" android:exported="false"'
+                 ' android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"'
+                 ' android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />\n')
+          if "MuReaderActivity" not in t:
+              t = t.replace("</application>", act + "    </application>", 1)
+              open(m, "w").write(t)
+          PY
+          grep -n "fitz\|swiperefresh\|flatDir" android/app/build.gradle
+          grep -n "MuReaderActivity" android/app/src/main/AndroidManifest.xml
+
+      - name: App icon
+        working-directory: _apk_build
+        continue-on-error: true
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y imagemagick
+          IM=$(command -v magick || command -v convert)
+          ICON=www/assets/icons/icon-512.png
+          RES=android/app/src/main/res
+          rm -rf $RES/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n=${d%%:*}
+            s=${d##*:}
+            $IM $ICON -resize ${s}x${s} $RES/mipmap-$n/ic_launcher.png
+            cp $RES/mipmap-$n/ic_launcher.png $RES/mipmap-$n/ic_launcher_round.png
+          done
+
+      - name: Native splash (matches the in-app splash)
+        working-directory: _apk_build
+        continue-on-error: true
+        run: |
+          python3 www/assets/splash/setup_splash.py
+          rm -rf www/assets/splash
+
+      - name: Smaller APK (single CPU architecture)
+        working-directory: _apk_build
+        run: |
+          python3 - <<'PY'
+          import os
+          p = "android/app/build.gradle"
+          s = open(p).read()
+          abis = ", ".join('"%s"' % a.strip() for a in os.environ["ABIS"].split(","))
+          if "abiFilters" not in s:
+              s = s.replace("defaultConfig {", "defaultConfig {\n        ndk { abiFilters %s }" % abis, 1)
+              open(p, "w").write(s)
+          PY
+          grep -n "abiFilters" android/app/build.gradle
+        env:
+          ABIS: "arm64-v8a"
+
+      - name: Stable signing key + version code
+        working-directory: _apk_build
+        run: |
+          mkdir -p ~/.android
+          KS=""; SRC=""
+          if [ -n "$DEBUG_KEYSTORE_B64" ]; then
+            echo "$DEBUG_KEYSTORE_B64" | base64 -d > "$HOME/.android/debug.keystore"
+            KS="$HOME/.android/debug.keystore"; SRC="secret DEBUG_KEYSTORE_B64"
+          else
+            if [ -f "$GITHUB_WORKSPACE/keystore/debug.keystore" ]; then
+              KS="$GITHUB_WORKSPACE/keystore/debug.keystore"
+            elif [ -f "$GITHUB_WORKSPACE/keystore" ]; then
+              KS="$GITHUB_WORKSPACE/keystore"
+            else
+              F=$(git -C "$GITHUB_WORKSPACE" ls-files | grep -iE '\.(keystore|jks)$' | head -n 1 || true)
+              if [ -n "$F" ]; then KS="$GITHUB_WORKSPACE/$F"; fi
+            fi
+            if [ -n "$KS" ]; then
+              SRC="repo file ${KS#$GITHUB_WORKSPACE/}"
+            else
+              mkdir -p "$GITHUB_WORKSPACE/keystore"
+              keytool -genkeypair -storetype pkcs12 -keystore "$GITHUB_WORKSPACE/keystore/debug.keystore" \
+                -storepass android -keypass android -alias androiddebugkey \
+                -keyalg RSA -keysize 2048 -validity 36500 \
+                -dname "CN=Android Debug,O=Android,C=US"
+              git -C "$GITHUB_WORKSPACE" config user.name "github-actions[bot]"
+              git -C "$GITHUB_WORKSPACE" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git -C "$GITHUB_WORKSPACE" add -f keystore/debug.keystore
+              git -C "$GITHUB_WORKSPACE" commit -m "Add stable debug keystore [skip ci]" || true
+              git -C "$GITHUB_WORKSPACE" pull --rebase --autostash origin "$GITHUB_REF_NAME" || true
+              if ! git -C "$GITHUB_WORKSPACE" push origin "HEAD:$GITHUB_REF_NAME"; then
+                echo "::warning::Could not save the keystore to the repo - the next build will get a NEW signature (old app must be uninstalled)."
+              fi
+              KS="$GITHUB_WORKSPACE/keystore/debug.keystore"; SRC="newly generated (first run)"
+            fi
+          fi
+          PASS="${KEYSTORE_PASSWORD:-android}"
+          if ! LIST=$(keytool -list -keystore "$KS" -storepass "$PASS" 2>&1); then
+            echo "::error::Cannot open keystore ($SRC). If it has its own password, add repo secrets KEYSTORE_PASSWORD (and KEY_ALIAS / KEY_PASSWORD if different)."
+            echo "$LIST" | head -5
+            exit 1
+          fi
+          ALIAS="${KEY_ALIAS:-$(echo "$LIST" | grep -m1 'PrivateKeyEntry' | cut -d, -f1)}"
+          [ -n "$ALIAS" ] || { echo "::error::No private key found in keystore ($SRC)"; exit 1; }
+          KPASS="${KEY_PASSWORD:-$PASS}"
+          KS_SHA=$(keytool -list -v -keystore "$KS" -storepass "$PASS" -alias "$ALIAS" | grep -m1 'SHA256:' | sed 's/.*SHA256: *//' | tr -d ':' | tr 'A-Z' 'a-z')
+          [ -n "$KS_SHA" ] || { echo "::error::Alias $ALIAS not found in keystore"; exit 1; }
+          echo "Keystore: $SRC (alias $ALIAS)"
+          echo "Keystore SHA-256: $KS_SHA"
+          {
+            echo "KS_PATH=$KS"
+            echo "KS_SHA=$KS_SHA"
+            echo "KS_SRC=$SRC"
+          } >> "$GITHUB_ENV"
+          export KS_PATH="$KS" KS_ALIAS="$ALIAS" KS_PASS="$PASS" KS_KPASS="$KPASS"
+          export VERSION_CODE=$(( $(date +%s) / 60 ))
+          python3 - <<'PY'
+          import os, re
+          def q(v): return v.replace("\\", "\\\\").replace("'", "\\'")
+          p = "android/app/build.gradle"
+          s = open(p).read()
+          n = os.environ["RUN_NUMBER"]
+          ver = os.environ.get("APP_VERSION", "v1.0").lstrip("vV") or "1.0"
+          s2 = re.sub(r"versionCode\s+\d+", "versionCode " + os.environ["VERSION_CODE"], s, count=1)
+          s2 = re.sub(r'versionName\s+"[^"]*"', 'versionName "' + ver + '.' + n + '"', s2, count=1)
+          if "KR_STABLE_SIGNING" not in s2:
+              cfg = ("            storeFile file('" + q(os.environ["KS_PATH"]) + "')\n"
+                     "            storePassword '" + q(os.environ["KS_PASS"]) + "'\n"
+                     "            keyAlias '" + q(os.environ["KS_ALIAS"]) + "'\n"
+                     "            keyPassword '" + q(os.environ["KS_KPASS"]) + "'\n")
+              blk = ("\n    // KR_STABLE_SIGNING\n    signingConfigs {\n        debug {\n" + cfg + "        }\n"
+                     "        release {\n" + cfg + "        }\n    }\n"
+                     "    lint { checkReleaseBuilds false; abortOnError false }\n")
+              s2 = s2.replace("android {", "android {" + blk, 1)
+          if "signingConfig signingConfigs.release" not in s2:
+              s3 = re.sub(r"(buildTypes\s*\{\s*release\s*\{)", r"\1\n            signingConfig signingConfigs.release", s2, count=1)
+              if s3 == s2:
+                  s3 = s2.replace("android {", "android {\n    buildTypes { release { signingConfig signingConfigs.release } }", 1)
+              s2 = s3
+          open(p, "w").write(s2)
+          print("build.gradle patched")
+          PY
+          grep -n "versionCode\|versionName\|KR_STABLE_SIGNING\|storeFile\|signingConfig" android/app/build.gradle
+        env:
+          DEBUG_KEYSTORE_B64: ${{ secrets.DEBUG_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          RUN_NUMBER: ${{ github.run_number }}
+
+      - name: Optimize web assets (bundle + minify)
+        working-directory: _apk_build
+        continue-on-error: true
+        run: |
+          test -f tools/optimize-web.py || { echo "::warning::no optimizer - skipping"; exit 0; }
+          npm i --no-save --omit=optional esbuild
+          python3 tools/optimize-web.py www
+          ls -la www/css www/js
+
+      - name: Sync
+        working-directory: _apk_build
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: _apk_build/android
+        shell: bash
+        run: |
+          summary() {
+            echo "## $1" >> "$GITHUB_STEP_SUMMARY"
+            echo "Build error summary:" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            grep -E "error:|\.java:[0-9]+|What went wrong|Could not|not found|FAILED|AAPT|aapt" "$2" | head -60 >> "$GITHUB_STEP_SUMMARY" || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          }
+          NET='Could not download|Could not HEAD|Could not GET|Read timed out|Connect timed out|Connection reset|UnknownHost|Remote host terminated'
+          run_build() {
+            set +e
+            ./gradlew assemble$BUILD_TYPE 2>&1 | tee "$1"
+            local rc=${PIPESTATUS[0]}
+            set -e
+            return $rc
+          }
+          ok=0
+          for try in 1 2; do
+            if run_build ../build1.log; then ok=1; break; fi
+            if grep -qE "$NET" ../build1.log; then
+              echo "::warning::Network problem while downloading dependencies (try $try of 2) - retrying in 20s."
+              sleep 20
+            else
+              break
+            fi
+          done
+          if [ "$ok" -eq 1 ]; then exit 0; fi
+          if grep -qE "$NET" ../build1.log; then
+            summary "Build failed: a dependency could not be downloaded (network)" ../build1.log
+            echo "::error::A dependency could not be downloaded. Re-run the workflow."
+            exit 1
+          fi
+
+          echo "::warning::Build FAILED - retrying WITHOUT multi window (the MuPDF reader is kept)."
+          summary "Multi window removed: the full build failed" ../build1.log
+          R=app/src/main/res
+          rm -f $R/layout/kr_multi_widget.xml $R/drawable/kr_widget_*.xml $R/xml/kr_multi_widget_info.xml $R/values/kr_widget.xml $R/values-night/kr_widget.xml
+          python3 - <<'PY'
+          import re, os
+          d = "app/src/main/java/ak/maktabah/com/"
+          for f in ("MuMultiActivity.java", "MuMultiStore.java", "KRMultiWidget.java"):
+              if os.path.exists(d + f): os.remove(d + f)
+          p = d + "KRDownloaderPlugin.java"
+          t = open(p).read()
+          t = re.sub(r"    // MULTI-BEGIN.*?    // MULTI-END\n", "", t, flags=re.S)
+          open(p, "w").write(t)
+          m = "app/src/main/AndroidManifest.xml"
+          x = open(m).read()
+          x = re.sub(r'\s*<activity android:name="\.MuMultiActivity"[^>]*/>', "", x)
+          x = re.sub(r'\s*<receiver android:name="\.KRMultiWidget".*?</receiver>', "", x, flags=re.S)
+          open(m, "w").write(x)
+          PY
+          if ! run_build ../build2.log; then
+            summary "Build FAILED (the native MuPDF reader is required, so no APK was made)" ../build2.log
+            exit 1
+          fi
+
+      - name: Verify the native reader is inside the APK
+        run: |
+          test -f "$APK_PATH" || { echo "::error::APK not found"; exit 1; }
+          N1=$(unzip -l "$APK_PATH" | grep -ci "mupdf" || true)
+          N2=$(unzip -p "$APK_PATH" 'classes*.dex' | grep -ac "MuReaderActivity" || true)
+          N3=$(unzip -p "$APK_PATH" 'classes*.dex' | grep -ac "MuMultiActivity" || true)
+          echo "mupdf files: $N1, reader class: $N2, multi window class: $N3"
+          [ "${N1:-0}" -gt 0 ] || { echo "::error::MuPDF native library is missing from the APK - build rejected."; exit 1; }
+          [ "${N2:-0}" -gt 0 ] || { echo "::error::MuReaderActivity is missing from the APK - build rejected."; exit 1; }
+          [ "${N3:-0}" -gt 0 ] || echo "::warning::Multi window is NOT in this APK (it failed to compile; see the run summary)."
+          ls -la "$APK_PATH"
+
+      - name: Show APK signature
+        run: |
+          APKSIGNER=$(ls "${ANDROID_HOME:-$ANDROID_SDK_ROOT}"/build-tools/*/apksigner | sort -V | tail -n 1)
+          OUT=$("$APKSIGNER" verify --print-certs "$APK_PATH" | grep -i "SHA-256" | head -n 1)
+          APK_SHA=$(echo "$OUT" | sed 's/.*: *//' | tr -d ': ' | tr 'A-Z' 'a-z')
+          echo "$OUT"
+          {
+            echo "## APK signature (must be the same on every build) - $APK_LABEL build ($APP_VERSION)"
+            echo "$OUT"
+            echo ""
+            echo "Package: ak.maktabah.com"
+            echo "Keystore: $KS_SRC"
+            echo "versionCode: $(grep -m1 -o 'versionCode [0-9]*' _apk_build/android/app/build.gradle)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$APK_SHA" != "$KS_SHA" ]; then
+            echo "::error::APK is not signed with the chosen keystore - updates over the old app will fail."
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          if-no-files-found: error
+          name: Maktabah-${{ env.APP_VERSION }}-APK-${{ github.run_number }}-${{ env.APK_LABEL }}
+          path: ${{ env.APK_PATH }}
