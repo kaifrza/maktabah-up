@@ -1,6 +1,6 @@
 {
-  "name": "",
-  "description": "",
+  "name": "Maktabah",
+  "description": "Maktabah hybrid application workspace.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

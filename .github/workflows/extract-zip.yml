@@ -1,0 +1,196 @@
+name: Extract App Zip
+
+on:
+  push:
+    paths:
+      - '**.zip'
+  workflow_dispatch:
+    inputs:
+      zip_file:
+        description: 'Path to zip file (leave empty to auto-detect)'
+        required: false
+        default: ''
+      target_dir:
+        description: 'Destination folder (default: maktabah-app)'
+        required: false
+        default: 'maktabah-app'
+      delete_zip:
+        description: 'Remove zip file after extraction'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: extract-zip-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract zip cleanly into repository
+        env:
+          INPUT_ZIP: ${{ github.event.inputs.zip_file }}
+          INPUT_TARGET: ${{ github.event.inputs.target_dir }}
+          INPUT_DELETE: ${{ github.event.inputs.delete_zip }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import shutil
+          import stat
+          import sys
+          import tempfile
+          import zipfile
+          from pathlib import Path
+
+          repo_root = Path.cwd().resolve()
+          input_zip = (os.environ.get("INPUT_ZIP") or "").strip()
+          target_dir_name = (os.environ.get("INPUT_TARGET") or "maktabah-app").strip() or "maktabah-app"
+          delete_zip_raw = (os.environ.get("INPUT_DELETE") or "true").strip().lower()
+          delete_zip = delete_zip_raw != "false"
+
+          skip_roots = {".git", "node_modules", "dist", ".github"}
+
+          def find_zip_files():
+              found = []
+              for root, dirs, files in os.walk(repo_root):
+                  dirs[:] = [d for d in dirs if d not in skip_roots]
+                  for f in files:
+                      if f.lower().endswith(".zip"):
+                          found.append(Path(root) / f)
+              found.sort(key=lambda p: (len(p.parts), p.name.lower()))
+              return found
+
+          if input_zip:
+              zip_path = (repo_root / input_zip).resolve()
+              if not zip_path.is_file():
+                  print(f"::error::Zip file not found: {input_zip}")
+                  sys.exit(1)
+              zip_files = [zip_path]
+          else:
+              zip_files = find_zip_files()
+              if not zip_files:
+                  print("No .zip files found in repository. Nothing to extract.")
+                  sys.exit(0)
+
+          zip_path = zip_files[0]
+          print(f"Found zip file: {zip_path.relative_to(repo_root)}")
+
+          target_root = (repo_root / target_dir_name).resolve()
+          if repo_root not in target_root.parents and target_root != repo_root:
+              print(f"::error::Invalid target_dir outside repository: {target_dir_name}")
+              sys.exit(1)
+
+          with tempfile.TemporaryDirectory() as tmp_str:
+              tmp_dir = Path(tmp_str)
+              with zipfile.ZipFile(zip_path, "r") as zf:
+                  for info in zf.infolist():
+                      member = info.filename.replace("\\", "/")
+                      if not member or member.startswith("/"):
+                          continue
+                      parts = [p for p in Path(member).parts if p not in ("", ".")]
+                      if any(p == ".." for p in parts):
+                          print(f"Skipping unsafe path: {member}")
+                          continue
+                      if any(p in ("__MACOSX", ".git") for p in parts):
+                          continue
+                      if parts and parts[-1] in (".DS_Store", "Thumbs.db"):
+                          continue
+
+                      dest = tmp_dir.joinpath(*parts)
+                      if info.is_dir() or member.endswith("/"):
+                          dest.mkdir(parents=True, exist_ok=True)
+                      else:
+                          dest.parent.mkdir(parents=True, exist_ok=True)
+                          with zf.open(info, "r") as src, open(dest, "wb") as dst:
+                              shutil.copyfileobj(src, dst)
+                          unix_mode = (info.external_attr >> 16) & 0o777
+                          if unix_mode:
+                              os.chmod(dest, unix_mode)
+                          elif dest.name in ("gradlew", "gradlew.bat"):
+                              os.chmod(dest, 0o755)
+
+              # If the zip contains a single top-level wrapper folder, unwrap it cleanly.
+              entries = [p for p in tmp_dir.iterdir() if p.name not in ("__MACOSX", ".DS_Store", "Thumbs.db")]
+              source_root = tmp_dir
+              if len(entries) == 1 and entries[0].is_dir():
+                  print(f"Unwrapping single top-level folder: {entries[0].name}")
+                  source_root = entries[0]
+
+              # Relocate embedded .github/workflows so GITHUB_TOKEN push never fails.
+              embedded_workflows = source_root / ".github" / "workflows"
+              if embedded_workflows.is_dir():
+                  saved_workflows = source_root / "saved-workflows"
+                  saved_workflows.mkdir(parents=True, exist_ok=True)
+                  for wf in embedded_workflows.iterdir():
+                      dest_wf = saved_workflows / wf.name
+                      if dest_wf.exists():
+                          if dest_wf.is_dir():
+                              shutil.rmtree(dest_wf)
+                          else:
+                              dest_wf.unlink()
+                      shutil.move(str(wf), str(dest_wf))
+                  shutil.rmtree(embedded_workflows, ignore_errors=True)
+                  gh_dir = source_root / ".github"
+                  if gh_dir.is_dir() and not any(gh_dir.iterdir()):
+                      gh_dir.rmdir()
+                  print("Moved embedded .github/workflows to saved-workflows/ to avoid GITHUB_TOKEN push rejection.")
+
+              # Ensure gradlew is executable if present anywhere inside.
+              for gradlew in source_root.rglob("gradlew"):
+                  if gradlew.is_file():
+                      gradlew.chmod(gradlew.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+
+              # Warn if any file exceeds GitHub's 100MB limit.
+              oversized = []
+              for f in source_root.rglob("*"):
+                  if f.is_file() and f.stat().st_size > 99 * 1024 * 1024:
+                      oversized.append((f.relative_to(source_root), f.stat().st_size))
+              if oversized:
+                  for rel, size in oversized:
+                      print(f"::warning::File exceeds GitHub 100MB limit ({size // (1024*1024)}MB): {rel}")
+
+              # Replace target folder contents cleanly (unless extracting into repo root).
+              if target_root != repo_root:
+                  if target_root.exists():
+                      shutil.rmtree(target_root)
+                  target_root.mkdir(parents=True, exist_ok=True)
+
+              copied_count = 0
+              for item in source_root.iterdir():
+                  dest = target_root / item.name
+                  if target_root == repo_root and item.name in (".git", ".github"):
+                      continue
+                  if dest.exists():
+                      if dest.is_dir():
+                          shutil.rmtree(dest)
+                      else:
+                          dest.unlink()
+                  shutil.move(str(item), str(dest))
+                  copied_count += 1
+
+              print(f"Extracted {copied_count} top-level entries into {target_root.relative_to(repo_root) if target_root != repo_root else '.'}")
+
+          if delete_zip and zip_path.exists():
+              zip_path.unlink()
+              print(f"Removed source zip: {zip_path.name}")
+          PY
+
+      - name: Commit and push extracted files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config core.quotepath false
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Extract app zip contents into repo [skip ci]"
+          git push origin HEAD
