@@ -2653,5 +2653,6 @@ public class MuPdfView extends View {
         synchronized (patches) { patches.clear(); }
         textCache.evictAll();
         removeCallbacks(reportSel); removeCallbacks(autoScroll);
+        ui.removeCallbacksAndMessages(null);
     }
 }

@@ -700,30 +700,41 @@ public class KRDownloaderPlugin extends Plugin {
                 String path = data.optString("path", "");
                 String key = data.optString("key", path);
                 int width = Math.max(40, Math.min(1200, data.optInt("width", 240)));
-                if (path.isEmpty()) {
-                    // a book downloaded by the app: find its file by the download id
-                    long did = data.optLong("id", -1);
-                    if (did >= 0) {
-                        File df = downloadedFile(did);
-                        if (df != null) path = df.getAbsolutePath();
-                    }
+                long did = data.optLong("id", -1);
+                if (path.isEmpty() && did >= 0) {
+                    // a book downloaded by the app: try direct file first, else fall back to MediaStore PFD
+                    File df = downloadedFile(did);
+                    if (df != null) path = df.getAbsolutePath();
                 }
-                if (key.isEmpty()) key = path;
-                if (path.isEmpty()) {
+                if (key.isEmpty()) key = !path.isEmpty() ? path : (did >= 0 ? "dl_" + did : "");
+                if (path.isEmpty() && did < 0) {
                     call.reject("path or id is required");
                     return;
                 }
                 File dir = new File(getContext().getCacheDir(), "thumbs");
                 if (!dir.exists()) dir.mkdirs();
                 trimThumbsOnce(dir);
-                File srcFile = new File(path);
-                if (!isPdfFile(getContext(), srcFile)) {
-                    call.reject("not a pdf");
-                    return;
+                File canonFile = null;
+                String cacheSeed;
+                if (!path.isEmpty()) {
+                    File srcFile = new File(path);
+                    if (!isPdfFile(getContext(), srcFile)) {
+                        call.reject("not a pdf");
+                        return;
+                    }
+                    canonFile = srcFile.getCanonicalFile();
+                    cacheSeed = key + "|" + canonFile.length() + "|" + canonFile.lastModified();
+                } else {
+                    // Scoped Storage (Android 10+): open via MediaStore / DownloadManager ParcelFileDescriptor
+                    pfd = openDownloadedPfd(did);
+                    if (pfd == null) {
+                        call.reject("download file unavailable");
+                        return;
+                    }
+                    cacheSeed = key + "|dl|" + did + "|" + pfd.getStatSize();
                 }
-                File canonFile = srcFile.getCanonicalFile();
                 // the name changes when the PDF is replaced, so an old thumbnail is never shown for a new file
-                File cached = new File(dir, md5Hex(key + "|" + canonFile.length() + "|" + canonFile.lastModified()) + ".jpg");
+                File cached = new File(dir, md5Hex(cacheSeed) + ".jpg");
                 byte[] jpg;
                 File pgFile = new File(dir, cached.getName() + ".pg");
                 int pageCount = 0;
@@ -734,14 +745,24 @@ public class KRDownloaderPlugin extends Plugin {
                     jpg = readAll(cached);
                     if (pageCount < 1) {            // thumbnail made by an older version: read the page count once
                         try {
-                            pfd = ParcelFileDescriptor.open(canonFile, ParcelFileDescriptor.MODE_READ_ONLY);
-                            renderer = new PdfRenderer(pfd);
-                            pageCount = renderer.getPageCount();
-                            writePages(pgFile, pageCount);
+                            if (pfd == null && canonFile != null) {
+                                pfd = ParcelFileDescriptor.open(canonFile, ParcelFileDescriptor.MODE_READ_ONLY);
+                            }
+                            if (pfd != null) {
+                                renderer = new PdfRenderer(pfd);
+                                pageCount = renderer.getPageCount();
+                                writePages(pgFile, pageCount);
+                            }
                         } catch (Throwable ignored) { }
                     }
                 } else {
-                    pfd = ParcelFileDescriptor.open(canonFile, ParcelFileDescriptor.MODE_READ_ONLY);
+                    if (pfd == null && canonFile != null) {
+                        pfd = ParcelFileDescriptor.open(canonFile, ParcelFileDescriptor.MODE_READ_ONLY);
+                    }
+                    if (pfd == null) {
+                        call.reject("unable to open pdf");
+                        return;
+                    }
                     renderer = new PdfRenderer(pfd);
                     if (renderer.getPageCount() < 1) {
                         call.reject("empty pdf");

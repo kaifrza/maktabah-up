@@ -35,7 +35,7 @@ public class KRMultiWidget extends AppWidgetProvider {
     private static PendingIntent launch(Context ctx, String start, int req) {
         Intent i = new Intent();
         try { i.setClassName(ctx.getPackageName(), "ak.maktabah.com.MuMultiActivity"); } catch (Throwable ignored) { }
-        i.setAction("ak.maktabah.com.MULTI_" + start.toUpperCase());
+        i.setAction("ak.maktabah.com.MULTI_" + start.toUpperCase(java.util.Locale.ROOT));
         i.putExtra("start", start);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return PendingIntent.getActivity(ctx, req, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

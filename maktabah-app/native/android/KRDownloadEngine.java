@@ -280,8 +280,12 @@ final class KRDownloadEngine {
         void stop(boolean cancel) {
             if (cancel) cancelRequested = true;
             stopRequested = true;
-            HttpURLConnection c = conn;
-            if (c != null) { try { c.disconnect(); } catch (Exception ignored) { } }
+            final HttpURLConnection c = conn;
+            if (c != null) {
+                Thread t = new Thread(() -> { try { c.disconnect(); } catch (Exception ignored) { } }, "kr-dl-stop");
+                t.setDaemon(true);
+                t.start();
+            }
         }
 
         void saveMeta() {
@@ -469,7 +473,9 @@ final class KRDownloadEngine {
                     //noinspection ResultOfMethodCallIgnored
                     dir.mkdirs();
                     File dest = new File(dir, name);
-                    String base = name.substring(0, name.length() - 4);
+                    String base = name.toLowerCase(Locale.ROOT).endsWith(".pdf") && name.length() > 4
+                            ? name.substring(0, name.length() - 4)
+                            : name;
                     for (int i = 1; dest.exists() && i < 1000; i++) dest = new File(dir, base + " (" + i + ").pdf");
                     try (FileOutputStream os = new FileOutputStream(dest); FileInputStream src = new FileInputStream(part)) { copy(src, os); }
                     finalName = dest.getName();

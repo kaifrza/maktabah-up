@@ -1,0 +1,48 @@
+Maktabah v1.31 — Modern Premium Splash Screen & Full Audit Bug Fixes
+=====================================================================
+
+1. Redesigned Modern, Premium Splash Screen
+   - Completely replaced the cluttered v1.30 clip-art splash with a clean, flagship-grade
+     brand-cohesive splash screen (MuSplashView.java, css/splash.css, index.html).
+   - Features Maktabah's exact sapphire squircle & geometric open-book vector mark,
+     real bundled Amiri calligraphy via MuFonts.amiri(), tracked MAKTABAH lockup,
+     hairline ease-in-out loading capsule, and responsive portrait + landscape layout
+     (auto-adapts to short viewports with zero overlap).
+   - Unified cold-launch window colors in assets/splash/setup_splash.py (#F5FAFF light /
+     #0F1418 dark) with MainActivity and MuSplashView for a seamless zero-flash launch.
+   - Synced both top and bottom system bar insets into MuSplashView, and fixed web
+     fallback .is-leaving fade-out class in css/splash.css.
+
+2. Reader Scrub Handle & Status Bar Scrim Layering
+   - Single Reader (reader-ui/menus.js, reader-ui/reader-ui.css): scrub handle now stays
+     clear of the floating header when bars are open, reaches the top/status bar edge
+     when reading, raises z-index while actively dragging, and honors landscape camera
+     cutout insets in horizontal touch hit-testing.
+   - Multi-Window Reader (MuMultiActivity.java): scrub handle clears the floating topBar
+     when bars are visible and reaches the status bar when reading, without shifting PDF
+     content padding.
+   - Moved statusScrim beneath overlays/WebView with zero elevation in both
+     MuReaderActivity and MuMultiActivity so dimmed modals, sheets, and dialogs render
+     cleanly over the status bar strip.
+
+3. Memory Leak & Low-RAM Hardening
+   - MainActivity: cleared static SwipeRefreshLayout reference and pending splash
+     runnable in onDestroy().
+   - MuBookPicker: added static trimMemory(level) and wired it into onTrimMemory() of
+     both MuReaderActivity and MuMultiActivity.
+   - MuPdfView & MuWebUi: cleared all queued Handler callbacks on destroy and detached
+     MuWebUi from its parent ViewGroup before WebView.destroy().
+   - MuAnnotStore: cleared stale edits on load() and pruned discarded history entries
+     when undo/redo stacks change.
+
+4. Downloader, Scoped Storage Thumbnails & Compatibility
+   - KRDownloaderPlugin.thumbnail(): added MediaStore ParcelFileDescriptor fallback
+     (openDownloadedPfd) so downloaded PDF covers render reliably on Android 10+
+     Scoped Storage devices.
+   - KRDownloadEngine: disconnected HttpURLConnection off-thread in Job.stop() to
+     prevent NetworkOnMainThreadException and guarded pre-API-29 .pdf filename stripping.
+   - Added solid/rgba fallbacks before every color-mix() in reader-ui/reader-ui.css and
+     css/polish-v130.css for older Android 10 WebViews, and replaced all dead selectors
+     in css/polish-v130.css with real DOM classes.
+   - Minor hygiene: Locale.ROOT in KRMultiWidget, handled uiReady in MuReaderActivity,
+     and removed stray Python bytecode under assets/splash/__pycache__.

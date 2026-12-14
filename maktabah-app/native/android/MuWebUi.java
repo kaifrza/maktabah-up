@@ -6,6 +6,8 @@ import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.MotionEvent;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.inputmethod.InputMethodManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -188,8 +190,13 @@ final class MuWebUi extends WebView {
 
     void destroyUi() {
         dead = true;
+        ui.removeCallbacksAndMessages(null);
         try { removeJavascriptInterface("KRBridge"); } catch (Throwable ignored) { }
         try { stopLoading(); loadUrl("about:blank"); } catch (Throwable ignored) { }
+        try {
+            ViewParent vp = getParent();
+            if (vp instanceof ViewGroup) ((ViewGroup) vp).removeView(this);
+        } catch (Throwable ignored) { }
         try { destroy(); } catch (Throwable ignored) { }
     }
 

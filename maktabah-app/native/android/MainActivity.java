@@ -44,6 +44,7 @@ public class MainActivity extends BridgeActivity {
 
     private MuSplashView splashView;
     private boolean splashDismissed = false;
+    private final Runnable splashMaxRun = this::dismissSplash;
     private boolean lastKbOpen = false;
     private final Rect kbFrame = new Rect();
     private ViewTreeObserver.OnGlobalLayoutListener kbLayoutListener;
@@ -168,7 +169,7 @@ public class MainActivity extends BridgeActivity {
             root.addView(splashView, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             splashView.bringToFront();
-            splashView.postDelayed(this::dismissSplash, SPLASH_MAX_MS);
+            splashView.postDelayed(splashMaxRun, SPLASH_MAX_MS);
             if (getBridge() != null && getBridge().getWebView() != null) {
                 getBridge().getWebView().addJavascriptInterface(new SplashBridge(), "KRSplash");
             }
@@ -179,6 +180,7 @@ public class MainActivity extends BridgeActivity {
         if (splashDismissed) return;
         splashDismissed = true;
         if (splashView != null) {
+            splashView.removeCallbacks(splashMaxRun);
             splashView.dismiss();
             splashView = null;
         }
@@ -283,6 +285,13 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onDestroy() {
+        if (splashView != null) {
+            splashView.removeCallbacks(splashMaxRun);
+            splashView = null;
+        }
+        if (ptr != null && ptr.getContext() == this) {
+            ptr = null;
+        }
         try {
             if (kbLayoutListener != null && getWindow() != null) {
                 getWindow().getDecorView().getViewTreeObserver().removeOnGlobalLayoutListener(kbLayoutListener);
@@ -358,8 +367,9 @@ public class MainActivity extends BridgeActivity {
             final int kbThresholdPx = Math.round(120f * getResources().getDisplayMetrics().density);
             ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
                 if (splashView != null && !splashDismissed) {
+                    Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
                     Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
-                    splashView.setBottomInset(nav.bottom);
+                    splashView.setInsets(sys.top, nav.bottom);
                 }
                 try {
                     pushKeyboardState(isKeyboardOpen(getWindow().getDecorView(), insets, kbThresholdPx));

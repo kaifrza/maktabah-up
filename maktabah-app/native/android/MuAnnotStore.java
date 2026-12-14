@@ -37,6 +37,7 @@ final class MuAnnotStore {
         if (list != null) items.addAll(list);
         undo.clear();
         redo.clear();
+        edits.clear();
         fire();
     }
 
@@ -52,6 +53,7 @@ final class MuAnnotStore {
         undo.add(op);
         if (undo.size() > HISTORY) undo.remove(0);
         redo.clear();
+        pruneEdits();
     }
 
     /** Adds annotations, optionally removing others in the same step (e.g. recolouring covered text). */
@@ -125,6 +127,15 @@ final class MuAnnotStore {
         undo.add(op);
         if (undo.size() > HISTORY) undo.remove(0);
         redo.clear();
+        pruneEdits();
+    }
+
+    private void pruneEdits() {
+        if (edits.isEmpty()) return;
+        for (int i = edits.size() - 1; i >= 0; i--) {
+            Op op = (Op) edits.get(i)[0];
+            if (!undo.contains(op) && !redo.contains(op)) edits.remove(i);
+        }
     }
 
     /** Edits are stored as "swap a for old": undoing swaps in the old copy, redoing swaps the edited one back. */

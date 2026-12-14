@@ -175,7 +175,7 @@
 
   function geom() {
     var ins = S.ins, hgt = window.innerHeight;
-    var top = (S.bars ? ins.t : 0) + 6;
+    var top = S.bars ? (ins.t + 64) : 6;
     var bottom = ins.b + 12 + ((S.trayOn && S.side === 0) ? 10 + 58 : 0);
     return { top: top, bottom: bottom, track: Math.max(1, hgt - top - bottom) };
   }
@@ -240,7 +240,8 @@
     var tg = e.target;
     if (tg !== D.body && tg !== D.documentElement && tg !== zone && !zone.contains(tg)) return;
     var W = window.innerWidth, left = S.side === 2;
-    if (left ? e.clientX > 68 : e.clientX < W - 68) return;
+    var insX = left ? ((S.ins && S.ins.l) || 0) : ((S.ins && S.ins.r) || 0);
+    if (left ? e.clientX > insX + 68 : e.clientX < W - insX - 68) return;
     H.pressed = true; H.moved = false; H.wasShown = H.shown;
     H.downY = e.clientY; H.grabDy = e.clientY - thumbCy();
     try { D.documentElement.setPointerCapture(e.pointerId); } catch (x) { /* ok */ }

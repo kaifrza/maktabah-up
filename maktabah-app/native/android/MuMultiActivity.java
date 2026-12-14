@@ -285,6 +285,7 @@ public class MuMultiActivity extends Activity {
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         MuPdfView.emptyMuPdfStore();
+        MuBookPicker.trimMemory(level);
         for (Pane p : panes) p.view.trimMemory(level);
     }
 
@@ -457,6 +458,14 @@ public class MuMultiActivity extends Activity {
         top.addView(trayBtn, new LinearLayout.LayoutParams(dp(44), dp(44)));
         area = new PaneArea(this);
         col.addView(area, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        statusScrim = new View(this);
+        statusScrim.setClickable(false);
+        statusScrim.setFocusable(false);
+        statusScrim.setBackgroundColor(statusBarColor());
+        statusScrim.setVisibility(View.GONE);
+        root.addView(statusScrim, new FrameLayout.LayoutParams(-1, 0, Gravity.TOP));
+
         root.addView(top, new FrameLayout.LayoutParams(-1, dp(52), Gravity.TOP));
 
         scrim = new View(this);
@@ -482,14 +491,6 @@ public class MuMultiActivity extends Activity {
         dock.restyle(sheetBg, fg, sub, chipBg, accent);
         dock.setThemeIdx(theme);
         applyTraySide();
-
-        statusScrim = new View(this);
-        statusScrim.setClickable(false);
-        statusScrim.setFocusable(false);
-        statusScrim.setElevation(dp(12));
-        statusScrim.setBackgroundColor(statusBarColor());
-        statusScrim.setVisibility(View.GONE);
-        root.addView(statusScrim, new FrameLayout.LayoutParams(-1, 0, Gravity.TOP));
 
         setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
@@ -718,7 +719,7 @@ public class MuMultiActivity extends Activity {
         boolean opened;
         LinearLayout box;
         TextView msg, copyChip;
-        int iT, iL, iR;                 // overlap of this pane with the camera notch / status bar
+        int iT, iH, iL, iR;             // overlap with notch/status bar (iT) and floating header for handle (iH)
         MuPdfView view;
         FrameLayout holder;
         MuScrollHandle handle;
@@ -856,12 +857,12 @@ public class MuMultiActivity extends Activity {
             }
         }
 
-        void applyInsets(int t, int l, int r) {
-            if (t == iT && l == iL && r == iR) return;
-            iT = t; iL = l; iR = r;
+        void applyInsets(int t, int hTop, int l, int r) {
+            if (t == iT && hTop == iH && l == iL && r == iR) return;
+            iT = t; iH = hTop; iL = l; iR = r;
             view.setTopPad(t);
             boolean onLeft = traySide == 2;
-            handle.setInsets(dp(4) + t, dp(6));
+            handle.setInsets(dp(4) + hTop, dp(6));
             handleLp.leftMargin = onLeft ? l : 0;
             handleLp.rightMargin = onLeft ? 0 : r;
             handle.setLayoutParams(handleLp);
@@ -1135,19 +1136,22 @@ public class MuMultiActivity extends Activity {
         updatePaneInsets();
     }
 
-    /** Each pane learns how far the status bar / notch reaches into it so scrub handles reach right up to the status bar. */
+    /** Each pane learns status bar / notch clearance; scrub handle reaches status bar when reading and clears floating topBar when bars are shown. */
     private void updatePaneInsets() {
         if (area == null || root == null) return;
         int rw = root.getWidth();
         if (rw <= 0) return;
         int ax = area.getLeft(), ay = area.getTop();
         int topEdge = barsShown ? insT : cutTop;
+        int handleEdge = barsShown ? (insT + dp(62)) : cutTop;
         for (Pane p : panes) {
             if (p.box.getVisibility() != View.VISIBLE || p.box.getWidth() <= 0) continue;
-            int t = Math.max(0, topEdge - (ay + p.box.getTop()));
+            int paneTop = ay + p.box.getTop();
+            int t = Math.max(0, topEdge - paneTop);
+            int hTop = Math.max(0, handleEdge - paneTop);
             int l = Math.max(0, cutL - (ax + p.box.getLeft()));
             int r = Math.max(0, cutR - (rw - (ax + p.box.getRight())));
-            p.applyInsets(t, l, r);
+            p.applyInsets(t, hTop, l, r);
         }
     }
 

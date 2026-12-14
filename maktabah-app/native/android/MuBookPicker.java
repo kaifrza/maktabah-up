@@ -63,6 +63,13 @@ final class MuBookPicker extends FrameLayout {
     private static final LruCache<String, Bitmap> MEM = new LruCache<String, Bitmap>(24 * 1024 * 1024) {
         @Override protected int sizeOf(String k, Bitmap b) { return b.getByteCount(); }
     };
+
+    static void trimMemory(int level) {
+        try {
+            if (level >= 15) MEM.evictAll();
+            else if (level >= 10) MEM.trimToSize(4 * 1024 * 1024);
+        } catch (Throwable ignored) { }
+    }
     private static final int[][] TONES = {
             {0xFF2F5582, 0xFF3E7EBF}, {0xFF5B3A29, 0xFF8A5A3C}, {0xFF2B3F6B, 0xFF4A66A8}, {0xFF5A2B4D, 0xFF8C4A7A},
             {0xFF3F4B1F, 0xFF6B7F35}, {0xFF6B2B2B, 0xFFA84A4A}, {0xFF1F4F5A, 0xFF3A8497}, {0xFF4A3A1F, 0xFF8A6D2F}};

@@ -540,15 +540,15 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
         view.setOnAnnotChanged(this::onAnnotsChanged);
         root.addView(view, new FrameLayout.LayoutParams(-1, -1));
 
-        ui = new MuWebUi(this, this);
-        root.addView(ui, new FrameLayout.LayoutParams(-1, -1));
         statusScrim = new View(this);
         statusScrim.setClickable(false);
         statusScrim.setFocusable(false);
-        statusScrim.setElevation(Math.round(12f * density));
         statusScrim.setBackgroundColor(statusBarColor());
         statusScrim.setVisibility(View.GONE);
         root.addView(statusScrim, new FrameLayout.LayoutParams(-1, 0, Gravity.TOP));
+
+        ui = new MuWebUi(this, this);
+        root.addView(ui, new FrameLayout.LayoutParams(-1, -1));
         view.setScrollListener(f -> {
             lastFrac = f;
             long now = SystemClock.uptimeMillis();
@@ -1159,6 +1159,7 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
                 popOn = o.optBoolean("pop", false) || (popOn && System.nanoTime() - popAt < 250000000L);
                 break;
             case "ready": sendInit(); break;
+            case "uiReady": break;
             case "close": finishWith(null); break;
             case "trayToggle": toggleTray(); break;
             case "searchOpen":
@@ -1652,6 +1653,7 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
     @Override public void onTrimMemory(int level) {
         super.onTrimMemory(level);
         MuPdfView.emptyMuPdfStore();
+        MuBookPicker.trimMemory(level);
         if (view != null) view.trimMemory(level);
     }
 }
