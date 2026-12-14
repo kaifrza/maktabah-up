@@ -20,7 +20,7 @@ import os, re, shutil, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 RES = os.environ.get("ANDROID_RES", "android/app/src/main/res")
 MANIFEST = os.environ.get("ANDROID_MANIFEST", "android/app/src/main/AndroidManifest.xml")
-BG_LIGHT, BG_DARK = "#F5FAFF", "#0f1418"          # keep in sync with --bg in css/variables.css and MainActivity
+BG_LIGHT, BG_DARK = "#FBF8F1", "#0A1718"          # matches MuSplashView & Islamic splash palette
 
 def warn(msg):
     print("::warning::Native splash skipped - " + msg)

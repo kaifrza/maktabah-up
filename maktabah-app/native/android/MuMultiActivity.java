@@ -95,9 +95,9 @@ public class MuMultiActivity extends Activity {
     private boolean trayOpen = false, keepAwake = false;
     private IconV trayBtn, booksIcon;
     private LinearLayout topBar;
-    private View scrim;
+    private View scrim, statusScrim;
     private Pane lastEdited;
-    private int insT, insL, insR, areaL, areaR;
+    private int insT, insL, insR, areaL, areaR, statusBarH;
     private int cutL, cutR, cutTop;                    // display cutout (camera notch) per edge; panes draw under it, controls keep off it
     private boolean barsShown = true, autoHide = true;
     private final Runnable saveAnnotsRun = new Runnable() {
@@ -351,6 +351,20 @@ public class MuMultiActivity extends Activity {
         else { bg = 0xFFE6EBEE; barBg = 0xFFF7F7F5; fg = 0xFF1E2329; sub = 0xFF6D757F; accent = 0xFF046492; sheetBg = 0xFFFFFFFF; chipBg = 0xFFEDEDE8; line = 0xFFD1D9DD; }
     }
 
+    private int statusBarColor() {
+        if (theme == 2) return 0xFF14191F;
+        if (theme == 1) return 0xFFEFE6D2;
+        return 0xFFF4F7FA;
+    }
+
+    private GradientDrawable headerCapsule() {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor((sheetBg & 0x00FFFFFF) | (theme == 2 ? 0xF0000000 : 0xF5000000));
+        g.setCornerRadius(dp(26));
+        g.setStroke(Math.max(1, dp(0.9f)), theme == 2 ? 0x22FFFFFF : 0x1A0F2030);
+        return g;
+    }
+
     private RippleDrawable ripple(int color, int radiusDp) {
         return new RippleDrawable(ColorStateList.valueOf((accent & 0x00FFFFFF) | 0x47000000), round(color, radiusDp), round(0xFFFFFFFF, radiusDp));
     }
@@ -394,21 +408,24 @@ public class MuMultiActivity extends Activity {
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setBackgroundColor(barBg);
-        top.setPadding(dp(4), 0, dp(6), 0);
+        top.setBackground(headerCapsule());
+        top.setElevation(dp(8));
+        top.setClipToOutline(true);
+        top.setPadding(dp(6), 0, dp(6), 0);
         topBar = top;
         backBtn = new IconV(this, IconV.BACK, fg);
         backBtn.setContentDescription(s("back"));
         backBtn.setOnClickListener(v -> leaveToLibrary());
-        top.addView(backBtn, new LinearLayout.LayoutParams(dp(44), dp(46)));
+        top.addView(backBtn, new LinearLayout.LayoutParams(dp(44), dp(44)));
         titleTv = text(s("title"), 16f, true, fg);
         titleTv.setSingleLine(true);
         titleTv.setEllipsize(TextUtils.TruncateAt.END);
+        titleTv.setPadding(dp(6), 0, dp(6), 0);
         top.addView(titleTv, new LinearLayout.LayoutParams(0, -2, 1f));
         layoutBtn = new IconV(this, IconV.LAYOUT_STACK, fg);
         layoutBtn.setContentDescription(s("layout"));
         layoutBtn.setOnClickListener(v -> toggleLayout());
-        top.addView(layoutBtn, new LinearLayout.LayoutParams(dp(44), dp(46)));
+        top.addView(layoutBtn, new LinearLayout.LayoutParams(dp(44), dp(44)));
         booksPill = new LinearLayout(this);
         booksPill.setOrientation(LinearLayout.HORIZONTAL);
         booksPill.setGravity(Gravity.CENTER);
@@ -433,14 +450,14 @@ public class MuMultiActivity extends Activity {
         addBtn = new IconV(this, IconV.PLUS, accent);
         addBtn.setContentDescription(s("add"));
         addBtn.setOnClickListener(v -> showPicker());
-        top.addView(addBtn, new LinearLayout.LayoutParams(dp(44), dp(46)));
+        top.addView(addBtn, new LinearLayout.LayoutParams(dp(44), dp(44)));
         trayBtn = new IconV(this, IconV.TRAY, fg);
         trayBtn.setContentDescription(s("tray"));
         trayBtn.setOnClickListener(v -> setTrayOpen(!trayOpen, true));
-        top.addView(trayBtn, new LinearLayout.LayoutParams(dp(44), dp(46)));
+        top.addView(trayBtn, new LinearLayout.LayoutParams(dp(44), dp(44)));
         area = new PaneArea(this);
         col.addView(area, new LinearLayout.LayoutParams(-1, 0, 1f));
-        root.addView(top, new FrameLayout.LayoutParams(-1, dp(46), Gravity.TOP));
+        root.addView(top, new FrameLayout.LayoutParams(-1, dp(52), Gravity.TOP));
 
         scrim = new View(this);
         scrim.setVisibility(View.GONE);
@@ -459,26 +476,36 @@ public class MuMultiActivity extends Activity {
         dock.enableMark(s("book_marks"));
         dock.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         dock.setVisibility(View.GONE);
-        root.addView(dock, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+        root.addView(dock, new FrameLayout.LayoutParams(-1, dp(58), Gravity.BOTTOM));
         root.addView(dock.overlayView(), new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
         dock.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, orr, ob) -> { if (bt - t != ob - ot || r - l != orr - ol) layoutArea(); });
         dock.restyle(sheetBg, fg, sub, chipBg, accent);
         dock.setThemeIdx(theme);
         applyTraySide();
 
+        statusScrim = new View(this);
+        statusScrim.setClickable(false);
+        statusScrim.setFocusable(false);
+        statusScrim.setElevation(dp(12));
+        statusScrim.setBackgroundColor(statusBarColor());
+        statusScrim.setVisibility(View.GONE);
+        root.addView(statusScrim, new FrameLayout.LayoutParams(-1, 0, Gravity.TOP));
+
         setContentView(root);
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets sb = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            Insets sbPerm = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars());
             Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
-            boolean land = isLandscape();
+            int rawStatus = Math.max(sb.top, sbPerm.top);
+            if (rawStatus > 0) statusBarH = rawStatus;
             botInset = sb.bottom; insL = sb.left; insR = sb.right;
-            insT = land ? 0 : sb.top;
             Insets cu = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
-            cutL = cu.left; cutR = cu.right;
+            cutL = cu.left; cutR = cu.right; cutTop = cu.top;
+            insT = Math.max(statusBarH, cutTop);
             // Android 9-10 report the notch inside the navigation-bar inset: only a bigger inset is a real bar
             areaL = Build.VERSION.SDK_INT >= 30 || nav.left > cu.left ? nav.left : 0;
             areaR = Build.VERSION.SDK_INT >= 30 || nav.right > cu.right ? nav.right : 0;
-            cutTop = land ? cu.top : sb.top;
+            updateStatusScrim();
             applyTopBarInsets();
             applyDockPadding();
             layoutArea();
@@ -493,18 +520,43 @@ public class MuMultiActivity extends Activity {
 
     private boolean isLandscape() { return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE; }
 
-    private void applyTopBarInsets() {
-        topBar.setPadding(insL + dp(4), insT, insR + dp(6), 0);
-        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) topBar.getLayoutParams();
-        if (lp.height != insT + dp(46)) { lp.height = insT + dp(46); topBar.setLayoutParams(lp); }
+    private void updateStatusScrim() {
+        if (statusScrim == null) return;
+        statusScrim.setBackgroundColor(statusBarColor());
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) statusScrim.getLayoutParams();
+        if (lp.height != statusBarH) { lp.height = statusBarH; statusScrim.setLayoutParams(lp); }
+        statusScrim.setVisibility(barsShown && statusBarH > 0 ? View.VISIBLE : View.GONE);
     }
 
-    /** Portrait: status bar always visible (the books start below it). Landscape: hidden, books use the whole screen. */
+    private void applyTopBarInsets() {
+        topBar.setPadding(dp(6), 0, dp(6), 0);
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) topBar.getLayoutParams();
+        int tm = insT + dp(8), lm = insL + dp(10), rm = insR + dp(10), h = dp(52);
+        if (lp.height != h || lp.topMargin != tm || lp.leftMargin != lm || lp.rightMargin != rm) {
+            lp.height = h;
+            lp.topMargin = tm;
+            lp.leftMargin = lm;
+            lp.rightMargin = rm;
+            topBar.setLayoutParams(lp);
+        }
+    }
+
+    /** Solid non-transparent status bar & navigation bar follow the reader header (show/hide smoothly). */
     private void syncSystemBars() {
+        try { getWindow().setStatusBarColor(statusBarColor()); } catch (Throwable ignored) { }
+        updateStatusScrim();
         WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (c == null) return;
         c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        if (isLandscape()) c.hide(WindowInsetsCompat.Type.statusBars()); else c.show(WindowInsetsCompat.Type.statusBars());
+        c.setAppearanceLightStatusBars(theme != 2);
+        c.setAppearanceLightNavigationBars(theme != 2);
+        if (barsShown) {
+            c.show(WindowInsetsCompat.Type.statusBars());
+            c.show(WindowInsetsCompat.Type.navigationBars());
+        } else {
+            c.hide(WindowInsetsCompat.Type.statusBars());
+            c.hide(WindowInsetsCompat.Type.navigationBars());
+        }
     }
 
     private void setBars(boolean show) {
@@ -513,14 +565,15 @@ public class MuMultiActivity extends Activity {
         topBar.animate().cancel();
         if (show) {
             topBar.setVisibility(View.VISIBLE);
-            topBar.animate().alpha(1f).translationY(0f).setDuration(170).start();
+            topBar.animate().alpha(1f).translationY(0f).setDuration(190).start();
         } else {
-            topBar.animate().alpha(0f).translationY(-dp(24)).setDuration(150)
+            topBar.animate().alpha(0f).translationY(-dp(76)).setDuration(165)
                     .withEndAction(() -> { if (!barsShown) topBar.setVisibility(View.INVISIBLE); }).start();
         }
         syncSystemBars();
         applyDockPadding();
         layoutOverlay();
+        updatePaneInsets();
     }
 
     @Override
@@ -1029,23 +1082,35 @@ public class MuMultiActivity extends Activity {
     // ------------------------------------------------------------------ tray: placement
     private float trayShiftX() { return traySide == 1 ? -dp(30) : traySide == 2 ? dp(30) : 0f; }
     private float trayShiftY() { return traySide == 0 ? dp(30) : 0f; }
-    private int headerH() { return barsShown ? insT + dp(46) : insT; }
+    private int headerH() { return barsShown ? insT + dp(60) : cutTop; }
 
     private void applyDockPadding() {
-        if (dock == null) return;
-        if (traySide == 0) dock.setPadding(insL, dp(2), insR, botInset + dp(2));
-        else if (traySide == 1) dock.setPadding(insL, dp(4), 0, botInset + dp(4));
-        else dock.setPadding(0, dp(4), insR, botInset + dp(4));
-        if (traySide != 0 && dock.getLayoutParams() instanceof FrameLayout.LayoutParams) {
-            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) dock.getLayoutParams();
-            if (lp.topMargin != headerH()) { lp.topMargin = headerH(); dock.setLayoutParams(lp); }
+        if (dock == null || !(dock.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) dock.getLayoutParams();
+        if (traySide == 0) {
+            dock.setPadding(dp(2), 0, dp(2), 0);
+            int lm = insL + dp(10), rm = insR + dp(10), bm = botInset + dp(10);
+            if (lp.leftMargin != lm || lp.rightMargin != rm || lp.bottomMargin != bm || lp.topMargin != 0 || lp.height != dp(58)) {
+                lp.leftMargin = lm; lp.rightMargin = rm; lp.bottomMargin = bm; lp.topMargin = 0; lp.height = dp(58);
+                dock.setLayoutParams(lp);
+            }
+        } else {
+            dock.setPadding(0, dp(2), 0, dp(2));
+            int lm = traySide == 1 ? insL + dp(8) : 0;
+            int rm = traySide == 2 ? insR + dp(8) : 0;
+            int tm = headerH() + dp(10);
+            int bm = botInset + dp(12);
+            if (lp.leftMargin != lm || lp.rightMargin != rm || lp.topMargin != tm || lp.bottomMargin != bm || lp.width != dp(64)) {
+                lp.leftMargin = lm; lp.rightMargin = rm; lp.topMargin = tm; lp.bottomMargin = bm; lp.width = dp(64);
+                dock.setLayoutParams(lp);
+            }
         }
     }
 
     private void applyTraySide() {
         dock.setSide(traySide);
-        FrameLayout.LayoutParams lp = traySide == 0 ? new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM)
-                : new FrameLayout.LayoutParams(-2, -1, traySide == 1 ? Gravity.LEFT : Gravity.RIGHT);
+        FrameLayout.LayoutParams lp = traySide == 0 ? new FrameLayout.LayoutParams(-1, dp(58), Gravity.BOTTOM)
+                : new FrameLayout.LayoutParams(dp(64), -1, traySide == 1 ? Gravity.LEFT : Gravity.RIGHT);
         dock.setLayoutParams(lp);
         applyDockPadding();
         dock.animate().cancel();
@@ -1070,15 +1135,16 @@ public class MuMultiActivity extends Activity {
         updatePaneInsets();
     }
 
-    /** Each pane learns how far the notch / status bar reaches into it, so its scroll handle, first page and menus stay clear. */
+    /** Each pane learns how far the status bar / notch reaches into it so scrub handles reach right up to the status bar. */
     private void updatePaneInsets() {
         if (area == null || root == null) return;
         int rw = root.getWidth();
         if (rw <= 0) return;
         int ax = area.getLeft(), ay = area.getTop();
+        int topEdge = barsShown ? insT : cutTop;
         for (Pane p : panes) {
             if (p.box.getVisibility() != View.VISIBLE || p.box.getWidth() <= 0) continue;
-            int t = Math.max(0, cutTop - (ay + p.box.getTop()));
+            int t = Math.max(0, topEdge - (ay + p.box.getTop()));
             int l = Math.max(0, cutL - (ax + p.box.getLeft()));
             int r = Math.max(0, cutR - (rw - (ax + p.box.getRight())));
             p.applyInsets(t, l, r);
@@ -1091,9 +1157,9 @@ public class MuMultiActivity extends Activity {
         boolean on = trayOpen && dock != null && dock.getVisibility() == View.VISIBLE;
         int l = areaL, r = areaR, b = botInset, t = 0;
         if (on) {
-            if (traySide == 0) b = dock.getHeight() > 0 ? dock.getHeight() : botInset + dp(60);
+            if (traySide == 0) b = botInset + dp(10) + (dock.getHeight() > 0 ? dock.getHeight() : dp(58)) + dp(6);
             else {
-                int w = dock.getWidth() > 0 ? dock.getWidth() : dock.stripWidth() + (traySide == 1 ? insL : insR);
+                int w = (traySide == 1 ? insL : insR) + dp(8) + (dock.getWidth() > 0 ? dock.getWidth() : dock.stripWidth()) + dp(6);
                 if (traySide == 1) l = w; else r = w;
             }
         }
@@ -1144,9 +1210,9 @@ public class MuMultiActivity extends Activity {
             cl.width = Math.min(dp(400), Math.max(dp(240), rootW - insL - insR - 2 * gap));
             cl.leftMargin = 0; cl.rightMargin = 0;
             cl.topMargin = top;
-            cl.bottomMargin = (dock.getHeight() > 0 ? dock.getHeight() : botInset + dp(56)) + gap;
+            cl.bottomMargin = botInset + dp(10) + (dock.getHeight() > 0 ? dock.getHeight() : dp(58)) + gap;
         } else {
-            int strip = dock.getWidth() > 0 ? dock.getWidth() : dock.stripWidth() + (traySide == 1 ? insL : insR);
+            int strip = (traySide == 1 ? insL : insR) + dp(8) + (dock.getWidth() > 0 ? dock.getWidth() : dock.stripWidth());
             int outer = traySide == 1 ? insR : insL;
             cl.width = Math.max(dp(230), Math.min(dp(300), rootW - strip - outer - 2 * gap));
             cl.gravity = (traySide == 1 ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL;
@@ -1172,7 +1238,8 @@ public class MuMultiActivity extends Activity {
     private void applyWindowColors() {
         Window w = getWindow();
         w.setBackgroundDrawable(new ColorDrawable(bg));
-        try { w.setStatusBarColor(Color.TRANSPARENT); w.setNavigationBarColor(trayOpen && traySide == 0 ? sheetBg : bg); } catch (Throwable ignored) { }
+        try { w.setStatusBarColor(statusBarColor()); w.setNavigationBarColor(bg); } catch (Throwable ignored) { }
+        updateStatusScrim();
         WindowInsetsControllerCompat c = WindowCompat.getInsetsController(w, w.getDecorView());
         if (c != null) { c.setAppearanceLightStatusBars(theme != 2); c.setAppearanceLightNavigationBars(theme != 2); }
     }
@@ -1201,7 +1268,7 @@ public class MuMultiActivity extends Activity {
     private void restyleAll() {
         if (root == null) return;
         root.setBackgroundColor(bg);
-        topBar.setBackgroundColor(barBg);
+        topBar.setBackground(headerCapsule());
         titleTv.setTextColor(fg);
         backBtn.setColor(fg);
         layoutBtn.setColor(fg);

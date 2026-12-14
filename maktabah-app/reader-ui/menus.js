@@ -175,7 +175,7 @@
 
   function geom() {
     var ins = S.ins, hgt = window.innerHeight;
-    var top = ins.t + 52;
+    var top = (S.bars ? ins.t : 0) + 6;
     var bottom = ins.b + 12 + ((S.trayOn && S.side === 0) ? 10 + 58 : 0);
     return { top: top, bottom: bottom, track: Math.max(1, hgt - top - bottom) };
   }

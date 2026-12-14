@@ -21,32 +21,32 @@
   var L = (window.KR_STR || {}).ur || {};
   R.t = function (k) { return L[k] != null ? L[k] : k; };
 
-  // ---------------------------------------------------------------- icons (24px grid, same stroke style as the app's icon set)
+  // ---------------------------------------------------------------- icons (24px grid, crisp self-explanatory v1.30 set)
   var P = {
     back: '<path d="M15 5l-7 7 7 7"/>',
     search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3 21 21"/>',
     mark: '<path class="mk" d="M6 3.5h12V21l-6-4.5L6 21z"/>',
     list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle class="fl" cx="3.6" cy="6" r="1.2"/><circle class="fl" cx="3.6" cy="12" r="1.2"/><circle class="fl" cx="3.6" cy="18" r="1.2"/>',
-    tray: '<rect x="4" y="3" width="16" height="18" rx="3.5"/><path d="M4 15h16"/><circle class="fl" cx="9" cy="18.1" r=".9"/><circle class="fl" cx="12" cy="18.1" r=".9"/><circle class="fl" cx="15" cy="18.1" r=".9"/>',
-    sliders: '<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/>',
+    tray: '<rect x="3.5" y="4" width="17" height="16" rx="4"/><path d="M3.5 14.5h17"/><circle class="fl" cx="8.5" cy="17.3" r="1"/><circle class="fl" cx="12" cy="17.3" r="1"/><circle class="fl" cx="15.5" cy="17.3" r="1"/>',
+    sliders: '<path d="M4 6.5h16M4 12h16M4 17.5h16"/><circle class="fl" cx="9" cy="6.5" r="2.2"/><circle class="fl" cx="15.5" cy="12" r="2.2"/><circle class="fl" cx="10.5" cy="17.5" r="2.2"/>',
     up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
-    hl: '<path d="M15 4l5 5-9 9-5-5z"/><path d="M4 21h16"/>',
+    hl: '<path d="M16.8 3.7a2.1 2.1 0 0 1 3 3L9.4 17.1 4.5 18.5l1.4-4.9z"/><path d="M14.2 6.3l3 3"/><path d="M4 21h9.5"/>',
     under: '<path d="M7 4v7a5 5 0 0 0 10 0V4"/><path d="M5 20.5h14"/>',
     strike: '<path d="M16 7.5C15 5 9.5 4.5 8.5 8c-1 4 8 3 7 8-1 3.5-7 3.5-8 .5"/><path d="M4 12h16"/>',
     copy: '<rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M6 15V8a3 3 0 0 1 3-3h6"/>',
-    note: '<rect x="4" y="4" width="16" height="13" rx="3"/><path d="M9 17v4l4-4"/><path d="M8 9h8M8 12.5h5"/>',
+    note: '<path d="M5.5 3.5h13A2 2 0 0 1 20.5 5.5v9L15 20H5.5a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2z"/><path d="M14.5 20v-5.5H20"/><path d="M7.5 8.5h9M7.5 12.5h5.5"/>',
     share: '<circle cx="18" cy="5.5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="M8.3 10.8l7.4-4.1M8.3 13.2l7.4 4.1"/>',
     trash: '<path d="M4.5 7h15"/><path d="M9.5 7V4.8c0-.5.4-.8.8-.8h3.4c.4 0 .8.3.8.8V7"/><path d="M6.5 7l.8 11.4c.1.9.8 1.6 1.7 1.6h6c.9 0 1.6-.7 1.7-1.6L17.5 7"/><path d="M10 11v5M14 11v5"/>',
     more: '<circle class="fl" cx="5.5" cy="12" r="1.6"/><circle class="fl" cx="12" cy="12" r="1.6"/><circle class="fl" cx="18.5" cy="12" r="1.6"/>',
-    go: '<path d="M4 12h15"/><path d="M13 6l6 6-6 6"/>',
-    marker: '<path d="M14.5 3.5l6 6L11 19l-6-6z"/><path d="M5 13l-1.5 5.5L9 17.5"/><path d="M12 21h9"/>',
-    eraser: '<path d="M13.5 4l7 7-8.5 8.5-7-7z"/><path d="M8.8 8.8l7.8 7.8"/><path d="M11 20.5h10"/>',
-    undo: '<path d="M9 6l-5 5 5 5"/><path d="M4.5 11H14q6 0 6 5 0 3.5-3.5 3.5"/>',
-    redo: '<path d="M15 6l5 5-5 5"/><path d="M19.5 11H10q-6 0-6 5 0 3.5 3.5 3.5"/>',
+    go: '<path d="M13 3.5h5a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-5"/><path d="M3.5 12h11"/><path d="M10.5 8l4 4-4 4"/>',
+    marker: '<path d="M15.2 3.4l5.4 5.4-8.8 8.8-5.4-5.4z"/><path d="M6.4 12.2l-2.6 4.9 3.6 1.6 4.4-1.1"/><path d="M4 21h16" stroke-width="2.6"/>',
+    eraser: '<path d="M13.5 4.2l6.3 6.3a1.8 1.8 0 0 1 0 2.5L13.5 19.3H8.2l-4-4a1.8 1.8 0 0 1 0-2.5l6.8-8.6a1.8 1.8 0 0 1 2.5 0z"/><path d="M8.6 9.4l6.3 6.3"/><path d="M13 19.3h7.5"/>',
+    undo: '<path d="M9 5.5L4 10.5l5 5"/><path d="M4.5 10.5H14a5.5 5.5 0 0 1 0 11h-2.5"/>',
+    redo: '<path d="M15 5.5l5 5-5 5"/><path d="M19.5 10.5H10a5.5 5.5 0 0 0 0 11h2.5"/>',
     check: '<path d="M5 12.5l5 5L19 7"/>',
-    pointer: '<path d="M6 3.5v15l4-3.7 3 6.2 2.8-1.3-2.9-6.1 5.6-.2z"/>',
-    theme: '<circle cx="12" cy="12" r="8"/><path class="fl" d="M12 4a8 8 0 0 1 0 16z"/>',
-    library: '<path d="M4.5 4.5v15M9 4.5v15"/><path d="M13.2 5.6l3.3-1 3.3 12.3-3.3 1z"/>',
+    pointer: '<path d="M3 6c2.7-.9 6-.8 9 1.1C15 5.2 18.3 5.1 21 6v12.5c-2.7-.9-6-.8-9 1.1-3-1.9-6.3-2-9-1.1z"/><path d="M12 7.1v12.5"/>',
+    theme: '<circle cx="12" cy="12" r="4.4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"/><path class="fl" d="M12 7.6a4.4 4.4 0 0 1 0 8.8z"/>',
+    library: '<rect x="3.5" y="4" width="4.8" height="15" rx="1.2"/><rect x="9.5" y="5.5" width="4.8" height="13.5" rx="1.2"/><path d="M15.8 6l3.8-.9 1.9 13.1-3.8.9z"/><path d="M2.5 20.8h19"/>',
     split: '<rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M12 4v16"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     close: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -261,6 +261,7 @@
     S.bars = on;
     hdrWrap.dataset.on = on ? '1' : '0';
     trayWrap.classList.toggle('nohdr', !on);
+    if (R.H.layoutHandle) R.H.layoutHandle();
     if (!on && S.searching) { /* the search bar slides away with the header; the query stays */ }
     R.hit();
   }

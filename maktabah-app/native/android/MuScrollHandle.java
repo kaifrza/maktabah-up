@@ -202,17 +202,14 @@ final class MuScrollHandle extends View {
         c.save();
         c.translate(off, 0);
 
-        // rail + highlight ticks while dragging
+        // highlight ticks while dragging (no vertical rail line under the handle)
         if (grow > 0.02f) {
-            thumbRect(r);
-            float cx = r.centerX();
-            float top = insetTop + thumbH() / 2f, bot = h - insetBottom - thumbH() / 2f;
-            fill.setStyle(Paint.Style.FILL);
-            fill.setColor(withAlpha(night ? 0xFFFFFFFF : 0xFF000000, .12f * grow));
-            r2.set(cx - dp(1), top, cx + dp(1), bot);
-            c.drawRoundRect(r2, dp(1), dp(1), fill);
             float[] ts = cb != null && dragging ? cb.ticks() : null;
-            if (ts != null) {
+            if (ts != null && ts.length > 0) {
+                thumbRect(r);
+                float cx = r.centerX();
+                float top = insetTop + thumbH() / 2f, bot = h - insetBottom - thumbH() / 2f;
+                fill.setStyle(Paint.Style.FILL);
                 fill.setColor(withAlpha(0xFFF2B705, grow));
                 for (float t : ts) {
                     float y = top + Math.max(0f, Math.min(1f, t)) * Math.max(0f, bot - top);

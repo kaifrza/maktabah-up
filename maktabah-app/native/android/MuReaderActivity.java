@@ -84,7 +84,8 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
             try { io.execute(() -> { if (!backupOff) writeFile(f, j); }); } catch (Throwable ignored) { }
         }
     };
-    private int topInset = 0, botInset = 0, insLeft = 0, insRight = 0;
+    private int topInset = 0, botInset = 0, insLeft = 0, insRight = 0, statusBarH = 0;
+    private View statusScrim;
     private float kbDp = 0f;
     private int traySide = 0;               // 0 bottom, 1 left, 2 right
     private boolean barsShown = true, opened = false, searching = false;
@@ -162,7 +163,7 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
         Window w = getWindow();
         WindowCompat.setDecorFitsSystemWindows(w, false);
         MainActivity.cutoutEdge(w);
-        try { w.setStatusBarColor(Color.TRANSPARENT); w.setNavigationBarColor(Color.TRANSPARENT); } catch (Throwable ignored) { }
+        try { w.setStatusBarColor(statusBarColor()); w.setNavigationBarColor(Color.TRANSPARENT); } catch (Throwable ignored) { }
         w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         if (keepAwake) w.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
@@ -540,6 +541,13 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
 
         ui = new MuWebUi(this, this);
         root.addView(ui, new FrameLayout.LayoutParams(-1, -1));
+        statusScrim = new View(this);
+        statusScrim.setClickable(false);
+        statusScrim.setFocusable(false);
+        statusScrim.setElevation(Math.round(12f * density));
+        statusScrim.setBackgroundColor(statusBarColor());
+        statusScrim.setVisibility(View.GONE);
+        root.addView(statusScrim, new FrameLayout.LayoutParams(-1, 0, Gravity.TOP));
         view.setScrollListener(f -> {
             lastFrac = f;
             long now = SystemClock.uptimeMillis();
@@ -552,9 +560,16 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets sb = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            topInset = isLandscape() ? 0 : sb.top; botInset = sb.bottom; insLeft = sb.left; insRight = sb.right;
+            Insets sbPerm = insets.getInsetsIgnoringVisibility(WindowInsetsCompat.Type.statusBars());
+            int rawStatus = Math.max(sb.top, sbPerm.top);
+            if (rawStatus > 0) statusBarH = rawStatus;
+            int cutTop = insets.getInsets(WindowInsetsCompat.Type.displayCutout()).top;
+            topInset = Math.max(statusBarH, cutTop);
+            botInset = sb.bottom; insLeft = sb.left; insRight = sb.right;
             FrameLayout.LayoutParams vl = (FrameLayout.LayoutParams) view.getLayoutParams();
-            if (vl.topMargin != topInset) { vl.topMargin = topInset; view.setLayoutParams(vl); }
+            if (vl.topMargin != 0) { vl.topMargin = 0; view.setLayoutParams(vl); }
+            view.setTopPad(Math.max(statusBarH, cutTop));
+            updateStatusScrim();
             sendInsets();
             float kb = 0f;
             try {
@@ -565,9 +580,25 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
         });
     }
 
+    private int statusBarColor() {
+        if (theme == 2) return 0xFF14191F;
+        if (theme == 1) return 0xFFEFE6D2;
+        return 0xFFF4F7FA;
+    }
+
+    private void updateStatusScrim() {
+        if (statusScrim == null) return;
+        statusScrim.setBackgroundColor(statusBarColor());
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) statusScrim.getLayoutParams();
+        if (lp.height != statusBarH) { lp.height = statusBarH; statusScrim.setLayoutParams(lp); }
+        statusScrim.setVisibility(barsShown && statusBarH > 0 ? View.VISIBLE : View.GONE);
+    }
+
     private void applyLook() {
         view.setLook(theme, dim);
         root.setBackgroundColor(view.backgroundColor());
+        try { getWindow().setStatusBarColor(statusBarColor()); } catch (Throwable ignored) { }
+        updateStatusScrim();
         WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (c != null) { c.setAppearanceLightStatusBars(theme != 2); c.setAppearanceLightNavigationBars(theme != 2); }
         sendLook();
@@ -673,13 +704,22 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
 
     private boolean isLandscape() { return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE; }
 
-    /** Portrait: status bar always visible (the book starts below it). Landscape: hidden. Navigation bar follows the toolbar. */
+    /** Solid non-transparent status bar & navigation bar follow the reader header (show when bars are shown, hide when reading). */
     private void syncSystemBars() {
+        try { getWindow().setStatusBarColor(statusBarColor()); } catch (Throwable ignored) { }
+        updateStatusScrim();
         WindowInsetsControllerCompat c = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         if (c == null) return;
         c.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-        if (barsShown) c.show(WindowInsetsCompat.Type.navigationBars()); else c.hide(WindowInsetsCompat.Type.navigationBars());
-        if (isLandscape()) c.hide(WindowInsetsCompat.Type.statusBars()); else c.show(WindowInsetsCompat.Type.statusBars());
+        c.setAppearanceLightStatusBars(theme != 2);
+        c.setAppearanceLightNavigationBars(theme != 2);
+        if (barsShown) {
+            c.show(WindowInsetsCompat.Type.statusBars());
+            c.show(WindowInsetsCompat.Type.navigationBars());
+        } else {
+            c.hide(WindowInsetsCompat.Type.statusBars());
+            c.hide(WindowInsetsCompat.Type.navigationBars());
+        }
     }
 
     @Override public void onConfigurationChanged(Configuration cfg) {
@@ -1487,20 +1527,26 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
                     cv.drawLine(8, 6, 21, 6, p); cv.drawLine(8, 12, 21, 12, p); cv.drawLine(8, 18, 21, 18, p);
                     cv.drawPoint(3.5f, 6, p); cv.drawPoint(3.5f, 12, p); cv.drawPoint(3.5f, 18, p); break;
                 case TRAY:
-                    tmpRect.set(4, 3, 20, 21);
-                    cv.drawRoundRect(tmpRect, 3.5f, 3.5f, p);
-                    cv.drawLine(4, 15, 20, 15, p);
-                    cv.drawPoint(9, 18.2f, p); cv.drawPoint(12, 18.2f, p); cv.drawPoint(15, 18.2f, p); break;
-                case SLIDERS:
-                    cv.drawLine(4, 7, 20, 7, p); cv.drawLine(4, 17, 20, 17, p);
-                    cv.drawCircle(9, 7, 2.4f, p); cv.drawCircle(15, 17, 2.4f, p); break;
+                    tmpRect.set(3.5f, 4f, 20.5f, 20f);
+                    cv.drawRoundRect(tmpRect, 4f, 4f, p);
+                    cv.drawLine(3.5f, 14.5f, 20.5f, 14.5f, p);
+                    cv.drawPoint(8.5f, 17.3f, p); cv.drawPoint(12f, 17.3f, p); cv.drawPoint(15.5f, 17.3f, p); break;
+                case SLIDERS: {
+                    cv.drawLine(4f, 6.5f, 20f, 6.5f, p); cv.drawLine(4f, 12f, 20f, 12f, p); cv.drawLine(4f, 17.5f, 20f, 17.5f, p);
+                    Paint.Style st0 = p.getStyle();
+                    p.setStyle(Paint.Style.FILL);
+                    cv.drawCircle(9f, 6.5f, 2.2f, p); cv.drawCircle(15.5f, 12f, 2.2f, p); cv.drawCircle(10.5f, 17.5f, 2.2f, p);
+                    p.setStyle(st0); break;
+                }
                 case UP:
                     path.moveTo(6, 15); path.lineTo(12, 9); path.lineTo(18, 15); cv.drawPath(path, p); break;
                 case DOWN:
                     path.moveTo(6, 9); path.lineTo(12, 15); path.lineTo(18, 9); cv.drawPath(path, p); break;
                 case PEN:
-                    path.moveTo(15f, 4f); path.lineTo(20f, 9f); path.lineTo(11f, 18f); path.lineTo(6f, 13f); path.close();
-                    cv.drawPath(path, p); cv.drawLine(4f, 21f, 20f, 21f, p); break;
+                    path.moveTo(17f, 3.5f); path.lineTo(20.5f, 7f); path.lineTo(9.4f, 17.1f); path.lineTo(4.5f, 18.5f); path.lineTo(5.9f, 13.6f); path.close();
+                    cv.drawPath(path, p);
+                    cv.drawLine(14.2f, 6.3f, 17.2f, 9.3f, p);
+                    cv.drawLine(4f, 21f, 13.5f, 21f, p); break;
                 case UNDERLINE:
                     path.moveTo(7f, 4f); path.lineTo(7f, 11f); path.arcTo(new RectF(7f, 6f, 17f, 16f), 180f, -180f); path.lineTo(17f, 4f);
                     cv.drawPath(path, p); cv.drawLine(5f, 20.5f, 19f, 20.5f, p); break;
@@ -1512,9 +1558,12 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
                     tmpRect.set(9f, 9f, 20f, 20f); cv.drawRoundRect(tmpRect, 2.5f, 2.5f, p);
                     path.moveTo(6f, 15f); path.lineTo(6f, 7f); path.quadTo(6f, 5f, 8f, 5f); path.lineTo(15f, 5f); cv.drawPath(path, p); break;
                 case NOTE:
-                    tmpRect.set(4f, 4f, 20f, 17f); cv.drawRoundRect(tmpRect, 3f, 3f, p);
-                    path.moveTo(9f, 17f); path.lineTo(9f, 21f); path.lineTo(13f, 17f); cv.drawPath(path, p);
-                    cv.drawLine(8f, 9f, 16f, 9f, p); cv.drawLine(8f, 12.5f, 13f, 12.5f, p); break;
+                    path.moveTo(5.5f, 3.5f); path.lineTo(18.5f, 3.5f); path.quadTo(20.5f, 3.5f, 20.5f, 5.5f);
+                    path.lineTo(20.5f, 14.5f); path.lineTo(15f, 20f); path.lineTo(5.5f, 20f);
+                    path.quadTo(3.5f, 20f, 3.5f, 18f); path.lineTo(3.5f, 5.5f); path.quadTo(3.5f, 3.5f, 5.5f, 3.5f); path.close();
+                    cv.drawPath(path, p);
+                    path.reset(); path.moveTo(14.5f, 20f); path.lineTo(14.5f, 14.5f); path.lineTo(20f, 14.5f); cv.drawPath(path, p);
+                    cv.drawLine(7.5f, 8.5f, 16.5f, 8.5f, p); cv.drawLine(7.5f, 12.5f, 13f, 12.5f, p); break;
                 case SHARE:
                     cv.drawCircle(18f, 5.5f, 2.6f, p); cv.drawCircle(6f, 12f, 2.6f, p); cv.drawCircle(18f, 18.5f, 2.6f, p);
                     cv.drawLine(8.3f, 10.8f, 15.7f, 6.7f, p); cv.drawLine(8.3f, 13.2f, 15.7f, 17.3f, p); break;
@@ -1526,38 +1575,52 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
                 case MORE:
                     cv.drawCircle(5f, 12f, 1.3f, p); cv.drawCircle(12f, 12f, 1.3f, p); cv.drawCircle(19f, 12f, 1.3f, p); break;
                 case GOTO:
-                    cv.drawLine(4f, 12f, 19f, 12f, p);
-                    path.moveTo(13f, 6f); path.lineTo(19f, 12f); path.lineTo(13f, 18f); cv.drawPath(path, p); break;
-                case MARKER:
-                    path.moveTo(14.5f, 3.5f); path.lineTo(20.5f, 9.5f); path.lineTo(11f, 19f); path.lineTo(5f, 13f); path.close();
+                    path.moveTo(13f, 3.5f); path.lineTo(18f, 3.5f); path.quadTo(20f, 3.5f, 20f, 5.5f);
+                    path.lineTo(20f, 18.5f); path.quadTo(20f, 20.5f, 18f, 20.5f); path.lineTo(13f, 20.5f);
                     cv.drawPath(path, p);
-                    cv.drawLine(5f, 13f, 3.5f, 18.5f, p); cv.drawLine(3.5f, 18.5f, 9f, 17.5f, p);
-                    cv.drawLine(12f, 21f, 21f, 21f, p); break;
+                    cv.drawLine(3.5f, 12f, 14.5f, 12f, p);
+                    path.reset(); path.moveTo(10.5f, 8f); path.lineTo(14.5f, 12f); path.lineTo(10.5f, 16f); cv.drawPath(path, p); break;
+                case MARKER: {
+                    path.moveTo(15.2f, 3.4f); path.lineTo(20.6f, 8.8f); path.lineTo(11.8f, 17.6f); path.lineTo(6.4f, 12.2f); path.close();
+                    cv.drawPath(path, p);
+                    path.reset(); path.moveTo(6.4f, 12.2f); path.lineTo(3.8f, 17.1f); path.lineTo(7.4f, 18.7f); path.lineTo(11.8f, 17.6f);
+                    cv.drawPath(path, p);
+                    float oldSw = p.getStrokeWidth();
+                    p.setStrokeWidth(oldSw * 1.35f);
+                    cv.drawLine(4f, 21f, 20f, 21f, p);
+                    p.setStrokeWidth(oldSw); break;
+                }
                 case ERASER:
-                    path.moveTo(13.5f, 4f); path.lineTo(20.5f, 11f); path.lineTo(12f, 19.5f); path.lineTo(5f, 12.5f); path.close();
+                    path.moveTo(13.5f, 4.2f); path.lineTo(19.8f, 10.5f); path.lineTo(13.5f, 19.3f); path.lineTo(8.2f, 19.3f); path.lineTo(4.2f, 15.3f); path.lineTo(11f, 6.7f); path.close();
                     cv.drawPath(path, p);
-                    cv.drawLine(8.8f, 8.8f, 16.6f, 16.6f, p); cv.drawLine(11f, 20.5f, 21f, 20.5f, p); break;
+                    cv.drawLine(8.6f, 9.4f, 14.9f, 15.7f, p);
+                    cv.drawLine(13f, 19.3f, 20.5f, 19.3f, p); break;
                 case UNDO:
-                    path.moveTo(9f, 6f); path.lineTo(4f, 11f); path.lineTo(9f, 16f);
+                    path.moveTo(9f, 5.5f); path.lineTo(4f, 10.5f); path.lineTo(9f, 15.5f);
                     cv.drawPath(path, p);
                     path.reset();
-                    path.moveTo(4.5f, 11f); path.lineTo(14f, 11f); path.quadTo(20f, 11f, 20f, 16f); path.quadTo(20f, 19.5f, 16.5f, 19.5f);
+                    path.moveTo(4.5f, 10.5f); path.lineTo(14f, 10.5f); path.quadTo(19.5f, 10.5f, 19.5f, 16f); path.quadTo(19.5f, 21f, 14f, 21f); path.lineTo(11.5f, 21f);
                     cv.drawPath(path, p); break;
                 case REDO:
-                    path.moveTo(15f, 6f); path.lineTo(20f, 11f); path.lineTo(15f, 16f);
+                    path.moveTo(15f, 5.5f); path.lineTo(20f, 10.5f); path.lineTo(15f, 15.5f);
                     cv.drawPath(path, p);
                     path.reset();
-                    path.moveTo(19.5f, 11f); path.lineTo(10f, 11f); path.quadTo(4f, 11f, 4f, 16f); path.quadTo(4f, 19.5f, 7.5f, 19.5f);
+                    path.moveTo(19.5f, 10.5f); path.lineTo(10f, 10.5f); path.quadTo(4.5f, 10.5f, 4.5f, 16f); path.quadTo(4.5f, 21f, 10f, 21f); path.lineTo(12.5f, 21f);
                     cv.drawPath(path, p); break;
                 case POINTER:
-                    path.moveTo(6f, 3.5f); path.lineTo(6f, 18.5f); path.lineTo(10f, 14.8f); path.lineTo(13f, 21f);
-                    path.lineTo(15.8f, 19.7f); path.lineTo(12.9f, 13.6f); path.lineTo(18.5f, 13.4f); path.close();
-                    cv.drawPath(path, p); break;
+                    path.moveTo(3f, 6f); path.quadTo(7.5f, 5f, 12f, 7.1f); path.quadTo(16.5f, 5f, 21f, 6f);
+                    path.lineTo(21f, 18.5f); path.quadTo(16.5f, 17.5f, 12f, 19.6f); path.quadTo(7.5f, 17.5f, 3f, 18.5f); path.close();
+                    cv.drawPath(path, p);
+                    cv.drawLine(12f, 7.1f, 12f, 19.6f, p); break;
                 case THEME: {
-                    cv.drawCircle(12f, 12f, 8f, p);
+                    cv.drawCircle(12f, 12f, 4.4f, p);
+                    cv.drawLine(12f, 3f, 12f, 5f, p); cv.drawLine(12f, 19f, 12f, 21f, p);
+                    cv.drawLine(3f, 12f, 5f, 12f, p); cv.drawLine(19f, 12f, 21f, 12f, p);
+                    cv.drawLine(5.6f, 5.6f, 7f, 7f, p); cv.drawLine(17f, 17f, 18.4f, 18.4f, p);
+                    cv.drawLine(18.4f, 5.6f, 17f, 7f, p); cv.drawLine(7f, 17f, 5.6f, 18.4f, p);
                     Paint.Style st2 = p.getStyle();
                     p.setStyle(Paint.Style.FILL);
-                    path.moveTo(12f, 4f); path.arcTo(new RectF(4f, 4f, 20f, 20f), -90f, 180f); path.close();
+                    path.moveTo(12f, 7.6f); path.arcTo(new RectF(7.6f, 7.6f, 16.4f, 16.4f), -90f, 180f); path.close();
                     cv.drawPath(path, p);
                     p.setStyle(st2); break;
                 }
@@ -1567,10 +1630,11 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
                     tmpRect.set(4f, 13.5f, 10.5f, 20f); cv.drawRoundRect(tmpRect, 2f, 2f, p);
                     tmpRect.set(13.5f, 13.5f, 20f, 20f); cv.drawRoundRect(tmpRect, 2f, 2f, p); break;
                 case LIBRARY:
-                    tmpRect.set(3.5f, 4f, 8.5f, 20f); cv.drawRoundRect(tmpRect, 1.5f, 1.5f, p);
-                    tmpRect.set(9.5f, 4f, 14.5f, 20f); cv.drawRoundRect(tmpRect, 1.5f, 1.5f, p);
-                    path.moveTo(16.2f, 6.2f); path.lineTo(20.2f, 5.2f); path.lineTo(22f, 18.6f); path.lineTo(18f, 19.6f); path.close();
-                    cv.drawPath(path, p); break;
+                    tmpRect.set(3.5f, 4f, 8.3f, 19f); cv.drawRoundRect(tmpRect, 1.2f, 1.2f, p);
+                    tmpRect.set(9.5f, 5.5f, 14.3f, 19f); cv.drawRoundRect(tmpRect, 1.2f, 1.2f, p);
+                    path.moveTo(15.8f, 6f); path.lineTo(19.6f, 5.1f); path.lineTo(21.5f, 18.2f); path.lineTo(17.7f, 19.1f); path.close();
+                    cv.drawPath(path, p);
+                    cv.drawLine(2.5f, 20.8f, 21.5f, 20.8f, p); break;
                 case SPLIT:
                     tmpRect.set(3.5f, 4f, 20.5f, 20f); cv.drawRoundRect(tmpRect, 3f, 3f, p);
                     cv.drawLine(12f, 4f, 12f, 20f, p); break;

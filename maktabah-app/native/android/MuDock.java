@@ -162,8 +162,9 @@ final class MuDock extends LinearLayout {
         booksItem = action(c, BOOKS, MuReaderActivity.IconView.LIBRARY, str.s("books_s"));
         booksItem.setVisibility(GONE);
         items.addView(booksItem, trayLp());
-        toolRow.setPadding(dp(2), dp(2), dp(2), dp(2));
+        toolRow.setPadding(dp(4), dp(3), dp(4), dp(3));
         toolRow.setClickable(true);
+        setClipToOutline(true);
 
         cards = new LinearLayout(c);
         cards.setOrientation(VERTICAL);
@@ -321,7 +322,12 @@ final class MuDock extends LinearLayout {
         else { hidePanelQuiet(); optsShown = false; ink.tool = tool; cb.onTool(tool); refresh(); }
     }
 
-    private LayoutParams trayLp() { return side == 0 ? new LayoutParams(dp(58), dp(52)) : new LayoutParams(dp(52), dp(50)); }
+    private LayoutParams trayLp() {
+        LayoutParams lp = side == 0 ? new LayoutParams(dp(62), dp(50)) : new LayoutParams(dp(54), dp(54));
+        if (side == 0) lp.setMargins(dp(1), 0, dp(1), 0);
+        else lp.setMargins(0, dp(1), 0, dp(1));
+        return lp;
+    }
 
     private View divider(Context c) {
         View v = new View(c);
@@ -380,12 +386,12 @@ final class MuDock extends LinearLayout {
 
     int side() { return side; }
 
-    /** Width the tray strip takes at the left / right edge, including its margin. */
-    int stripWidth() { return dp(52) + dp(4); }
+    /** Width the tray strip takes at the left / right edge. */
+    int stripWidth() { return dp(64); }
 
     private MuReaderActivity.IconView trayIcon(Context c, int kind) {
         MuReaderActivity.IconView v = new MuReaderActivity.IconView(c, kind);
-        v.setScale(0.8f);
+        v.setScale(0.76f);
         v.setBackground(null);
         v.setClickable(false);
         return v;
@@ -394,7 +400,7 @@ final class MuDock extends LinearLayout {
     private TextView trayText(Context c, String t) {
         TextView v = new TextView(c);
         v.setText(t);
-        v.setTextSize(9.5f);
+        v.setTextSize(10f);
         v.setTypeface(Typeface.DEFAULT_BOLD);
         v.setGravity(Gravity.CENTER);
         v.setSingleLine(true);
@@ -406,12 +412,12 @@ final class MuDock extends LinearLayout {
         LinearLayout b = new LinearLayout(c);
         b.setOrientation(VERTICAL);
         b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(3), dp(2), dp(3), dp(2));
-        b.addView(icon, new LayoutParams(dp(40), dp(28)));
+        b.setPadding(dp(3), dp(3), dp(3), dp(3));
+        b.addView(icon, new LayoutParams(dp(36), dp(25)));
         b.addView(label, new LayoutParams(-1, -2));
         b.setContentDescription(label.getText());
         b.setOnClickListener(l);
-        b.setBackground(MuFx.roundRipple(0x00000000, accent, dp(12)));
+        b.setBackground(MuFx.roundRipple(0x00000000, accent, dp(19)));
         MuFx.pressable(b, MuFx.ITEM_SCALE);
         return b;
     }
@@ -485,10 +491,29 @@ final class MuDock extends LinearLayout {
         return g;
     }
 
+    private GradientDrawable dockCapsule(int color) {
+        boolean isDark = (android.graphics.Color.red(color) + android.graphics.Color.green(color) + android.graphics.Color.blue(color)) < 320;
+        GradientDrawable g = new GradientDrawable();
+        g.setColor((color & 0x00FFFFFF) | (isDark ? 0xF0000000 : 0xF5000000));
+        g.setCornerRadius(dp(side == 0 ? 29 : 26));
+        g.setStroke(Math.max(1, dp(0.9f)), isDark ? 0x22FFFFFF : 0x1A0F2030);
+        return g;
+    }
+
+    private android.graphics.drawable.Drawable activePillBg() {
+        GradientDrawable fill = new GradientDrawable();
+        fill.setColor((accent & 0x00FFFFFF) | 0x26000000);
+        fill.setCornerRadius(dp(19));
+        fill.setStroke(Math.max(1, dp(0.9f)), (accent & 0x00FFFFFF) | 0x4D000000);
+        GradientDrawable mask = round(0xFFFFFFFF, 19);
+        return new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf((accent & 0x00FFFFFF) | 0x40000000), fill, mask);
+    }
+
     // ------------------------------------------------------------------ public
     void restyle(int bg, int fg, int sub, int chip, int accent) {
         this.bg = bg; this.fg = fg; this.sub = sub; this.chip = chip; this.accent = accent;
-        setBackgroundColor(bg);
+        setBackground(dockCapsule(bg));
         cardScroll.setBackground(card(bg));
         refresh();
     }
@@ -523,19 +548,21 @@ final class MuDock extends LinearLayout {
     /** Re-reads everything from the MuInk settings. */
     void refresh() {
         quiet = true;
+        setBackground(dockCapsule(bg));
         boolean eraser = ink.tool == MuInk.ERASER;
+        int restIcon = (fg & 0x00FFFFFF) | 0xBD000000;
         for (int i = 0; i < 4; i++) {
             boolean on = ink.tool == i;
-            toolItem[i].setBackground(MuFx.roundRipple(on ? accent : 0x00000000, on ? 0xFFFFFFFF : accent, dp(12)));
-            toolIcon[i].setColor(on ? 0xFFFFFFFF : fg);
-            toolText[i].setTextColor(on ? 0xFFFFFFFF : sub);
+            toolItem[i].setBackground(on ? activePillBg() : MuFx.roundRipple(0x00000000, accent, dp(19)));
+            toolIcon[i].setColor(on ? accent : restIcon);
+            toolText[i].setTextColor(on ? accent : sub);
             if (lineBadge[i] != null) {
                 boolean badge = i == MuInk.ERASER ? ink.eraseMode == MuInk.FREEHAND : (i == MuInk.PEN ? ink.penShape : ink.markerShape) == MuInk.LINE;
-                lineBadge[i].setOn(badge, on ? 0xFFFFFFFF : accent, on ? accent : 0xFFFFFFFF);
+                lineBadge[i].setOn(badge, accent, 0xFFFFFFFF);
             }
         }
         for (LinearLayout it : new LinearLayout[]{undoItem, redoItem, themeItem}) {
-            ((MuReaderActivity.IconView) it.getChildAt(0)).setColor(fg);
+            ((MuReaderActivity.IconView) it.getChildAt(0)).setColor(restIcon);
             ((TextView) it.getChildAt(1)).setTextColor(sub);
         }
         applyTrayRest();
@@ -584,19 +611,22 @@ final class MuDock extends LinearLayout {
         quiet = false;
     }
 
-    /** Items that are plain actions keep the theme colours. */
+    /** Items that are plain actions keep the theme colours; active bookmark gets the full-item pill. */
     private void applyTrayRest() {
+        int restIcon = (fg & 0x00FFFFFF) | 0xBD000000;
         for (int i = 0; i < items.getChildCount(); i++) {
             View v = items.getChildAt(i);
             if (!(v instanceof LinearLayout) || ((LinearLayout) v).getChildCount() != 2) continue;
             View ic = ((LinearLayout) v).getChildAt(0), tx = ((LinearLayout) v).getChildAt(1);
             boolean tool = v == toolItem[0] || v == toolItem[1] || v == toolItem[2] || v == toolItem[3];
-            if (!tool) v.setBackground(MuFx.roundRipple(0x00000000, accent, dp(12)));
-            if (!tool && ic instanceof MuReaderActivity.IconView) {
+            if (!tool) {
                 boolean mk = v == markItem;
-                ((MuReaderActivity.IconView) ic).setColor(mk && markOn ? accent : fg);
-                if (mk) ((MuReaderActivity.IconView) ic).setFilled(markOn);
-                ((TextView) tx).setTextColor(mk && markOn ? accent : sub);
+                v.setBackground(mk && markOn ? activePillBg() : MuFx.roundRipple(0x00000000, accent, dp(19)));
+                if (ic instanceof MuReaderActivity.IconView) {
+                    ((MuReaderActivity.IconView) ic).setColor(mk && markOn ? accent : restIcon);
+                    if (mk) ((MuReaderActivity.IconView) ic).setFilled(markOn);
+                    ((TextView) tx).setTextColor(mk && markOn ? accent : sub);
+                }
             }
         }
     }
@@ -619,8 +649,8 @@ final class MuDock extends LinearLayout {
     private static boolean isPreset(int t) { return t >= 0 && t < MuAnnot.FILL.length; }
 
     private GradientDrawable card(int color) {
-        GradientDrawable g = round(color, 16);
-        g.setStroke(Math.max(1, dp(0.7f)), 0x24808080);
+        GradientDrawable g = round(color, 22);
+        g.setStroke(Math.max(1, dp(0.9f)), 0x24808080);
         return g;
     }
 

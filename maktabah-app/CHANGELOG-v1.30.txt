@@ -1,0 +1,23 @@
+Maktabah v1.30 (package: ak.maktabah.com)
+===========================================
+
+1. Brand-New Islamic-First Splash Screen (Native 60fps Canvas + Web Fallback)
+   - Completely replaced the old splash screen with an illuminated Islamic manuscript & Mihrab sanctuary.
+   - Native Android Canvas (MuSplashView.java) draws a pointed double Mihrab arch with a Hilal crescent finial, Bismillah calligraphy at the crown, rotating 12-petal Shamsa filigree, an octagonal Rub-el-Hizb emerald-and-gold medallion housing a crisp vector Open Kitab on a carved Rehal, regal Urdu "مکتبہ" typography, diamond arabesque divider, and a golden-emerald shimmer ribbon — zero bitmap scaling blur and zero allocations per frame.
+   - Matching GPU-smooth HTML/CSS fallback in index.html + css/splash.css and synced Android cold-launch window colors in assets/splash/setup_splash.py (#FBF8F1 light / #0A1718 dark).
+
+2. Multi-Window Reader Header & Tray Unified with Normal Reader + Crisp Self-Explanatory Icons + Full-Item Active Pill
+   - Restyled Multi-Window header (MuMultiActivity.java) and tools tray (MuDock.java) into floating rounded glass capsules matching Normal Reader (52dp floating capsule header with 26dp radius, 58dp bottom / 64dp side floating capsule tray with 29dp/26dp radius, hairline borders, and smooth slide-away transitions).
+   - Upgraded tray icons in both Normal Reader (reader-ui/core.js) and Multi-Window Reader (MuReaderActivity.IconView) so every tool's function is unmistakable: Open Book (Read), Chisel Highlighter with swatch bar (Marker), Fountain Pen nib (Pen), Block Rubber Eraser (Eraser), Folded-Corner Sticky Note (Note), Page-Jump Sheet (Page), Sun-and-Crescent (Theme), 3-Row Sliders (Appearance), Bookshelf (Library), and crisp curved Undo/Redo.
+   - Fixed the active tool pill in both Normal Reader (reader-ui/reader-ui.css) and Multi-Window Reader (MuDock.java) so the rounded pill encloses the ENTIRE button (both icon AND label together) cleanly.
+
+3. Solid Non-Transparent Show/Hide Status Bar (Both Readers)
+   - Replaced the permanently visible transparent status bar in both MuReaderActivity and MuMultiActivity with a solid, non-transparent theme-matched status bar (Paper / Sepia / Night) backed by a native statusScrim view.
+   - Status bar now hides automatically when reader bars hide (distraction-free reading) and reappears cleanly with solid color when reader bars are shown.
+
+4. Scrub Handle Reaches Up to the Status Bar + Drag Line Removed (Both Readers)
+   - Extended the scrub handle's top track to reach right up to the status bar edge (and all the way to the top edge when bars hide) in both Normal Reader (reader-ui/menus.js) and Multi-Window Reader (MuMultiActivity.java).
+   - Removed the vertical drag rail line under the scrub handle in both Normal Reader (reader-ui/reader-ui.css) and Multi-Window Reader (MuScrollHandle.java).
+
+5. App-Wide UI Polish (css/polish-v130.css)
+   - Added full-item active pill styling to the main app bottom dock, refined floating header shadows, elevated "Continue Reading" hero card with warm accent styling, crisper book-cover framing, refined section links & search/More cards, while preserving smooth performance in html.perf-lite mode.
