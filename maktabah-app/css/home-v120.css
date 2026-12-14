@@ -1,0 +1,74 @@
+/* v1.20 - Home screen (audit items B1, B2, B3, B5). Loaded last; restates the hero so the older home layers do not decide its look.
+
+   B1  Continue card: about half the height (one tonal row: cover, text, round resume button)
+   B2  small covers show a book mark instead of unreadable 9px title text
+   B3  (js) a book shown above is not repeated in "Recently added"
+   B5  (js + css) the progress line sits inside the cover, not floating under it */
+
+/* ---------- B1: Continue reading ---------- */
+:root .home-page .home-lead {
+  margin-top: 12px;
+  padding: 12px;
+  gap: 12px;
+  align-items: center;
+  border-radius: 24px;
+  color: var(--text);
+  background: var(--md-surface-container, var(--surface-2));
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+:root .home-page .home-lead::before { display: none; }
+:root .home-page .lead-cover { flex: 0 0 58px; width: 58px; align-self: center; --cover-r: 10px; }
+:root .home-page .lead-copy {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 0; align-self: center;
+}
+:root .home-page .lead-kicker { font-size: .78rem; font-weight: 600; line-height: 1.5; color: var(--muted); }
+:root .home-page .lead-title {
+  margin: 0; font-size: 1.05rem; font-weight: 800; line-height: 1.55; color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+}
+:root .home-page .lead-author {
+  display: block; margin: 0; font-size: .8rem; line-height: 1.5; color: var(--muted);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+:root .home-page .lead-progress { margin-top: 8px; }
+:root .home-page .lead-bar { height: 4px; background: color-mix(in srgb, var(--text) 14%, transparent); }
+:root .home-page .lead-bar span { background: var(--accent); }
+[data-theme="dark"] .home-page .lead-bar span { background: var(--accent-2); }
+:root .home-page .lead-progress .lead-meta {
+  display: block; margin: 4px 0 0; text-align: start; font-size: .78rem; line-height: 1.4; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+:root .home-page .lead-resume {
+  flex: none; align-self: center; width: 44px; height: 44px; padding: 0; gap: 0;
+  display: grid; place-items: center; border-radius: 50%;
+  color: var(--md-on-primary); background: var(--md-primary); box-shadow: none;
+  transition: transform .2s var(--ease-emphasized, ease);
+}
+:root .home-page .lead-resume i { font-size: .95rem; }
+:root .home-page .home-lead:active .lead-resume { transform: scale(.92); }
+@media (prefers-reduced-motion: reduce) { :root .home-page .lead-resume { transition: none; } }
+
+/* ---------- B2: small covers (hero + "recently opened" rows) ---------- */
+:root .home-page .row-cover { flex: 0 0 48px; width: 48px; }
+:root .home-page .lead-cover .tc-title,
+:root .home-page .lead-cover .tc-rule,
+:root .home-page .lead-cover .tc-author,
+:root .home-page .row-cover .tc-title,
+:root .home-page .row-cover .tc-rule,
+:root .home-page .row-cover .tc-author { display: none; }
+:root .home-page .lead-cover .tcover::after,
+:root .home-page .row-cover .tcover::after {
+  content: ""; display: block; position: absolute; inset: 0; margin: auto; width: 46%; aspect-ratio: 1; border-radius: 0;
+  background: rgba(255, 255, 255, .88); box-shadow: none; opacity: 1;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 4 16 16'%3E%3Cpath d='M11.5 6.4C10.2 5.5 8.2 5.2 4.8 5.5V17.7C8.2 17.4 10.2 17.7 11.5 18.6Z'/%3E%3Cpath d='M12.5 6.4C13.8 5.5 15.8 5.2 19.2 5.5V17.7C15.8 17.4 13.8 17.7 12.5 18.6Z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 4 16 16'%3E%3Cpath d='M11.5 6.4C10.2 5.5 8.2 5.2 4.8 5.5V17.7C8.2 17.4 10.2 17.7 11.5 18.6Z'/%3E%3Cpath d='M12.5 6.4C13.8 5.5 15.8 5.2 19.2 5.5V17.7C15.8 17.4 13.8 17.7 12.5 18.6Z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* ---------- B5: progress inside the cover (Home shelf) ---------- */
+:root .home-page .card-cover > .read-line {
+  position: absolute; z-index: 4; inset-inline: 9px; bottom: 8px; height: 4px; margin: 0; border-radius: 2px;
+  background: rgba(255, 255, 255, .32);
+}
+:root .home-page .card-cover > .read-line > i { background: #fff; }
+:root .home-page .card-cover > .read-line.is-done > i { background: #8fe3b4; }
+:root .home-page .card-cover > .read-line.is-empty { background: transparent; }

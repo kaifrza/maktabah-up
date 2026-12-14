@@ -1,0 +1,5 @@
+v1.11 - Library screen UI pass (CSS only: css/library.css)
+- Intro paragraph hidden; Downloads card slimmer; browser-only note slimmer.
+- Search, chips and toolbar tighter; status is plain text instead of a pill.
+- Sort/view controls 40px (still comfortable touch targets).
+- Books now start about 145px higher on a 844px screen. No JS/Java changes.

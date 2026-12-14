@@ -1,0 +1,27 @@
+v1.16 Step 4b + Step 5
+
+---- Step 4b: tab switch stutter ----
+Measured with a 4x slowed CPU: the old-screen "ghost" (a full copy of the previous tab, re-laid out and faded) plus a scale animation on the
+whole page made tab taps drop frames. Now:
+ - Tab -> tab keeps NO ghost; only the new page fades in (opacity, 180 ms). Frame drops are back to the level of "no animation".
+ - The header is never animated on any route change (it stays put like a native app bar); only the page below it moves.
+ - Forward/back still use the ghost slide (measured: small cost), perf-lite and huge screens skip the ghost.
+ - Header title fade-in no longer animates max-height (layout), only opacity/transform.
+
+---- Step 5: sheets, dialogs, snackbar ----
+New: js/features/overlays.js + css/overlays.css (linked after transitions.css). One stack for everything that covers the screen.
+1. Bottom sheet openSheet(): slides up, drag handle, scrim fades; drag down or fling to dismiss (springs back on a short drag), tap scrim,
+   close button, Esc, Android Back (window.__krBack closes the TOP overlay first). Scrolled content scrolls first; dragging starts only at the top.
+   Used by: Rights/About info (More), Restore backup (now a sheet; scrim/drag will not throw away pasted text, Back/close button still close it).
+2. Centred dialog openDialog()/confirmDialog(): scale + fade in and out, alertdialog role, focus on the confirm button, Back/scrim = cancel.
+   confirmDialog(title, message, confirmLabel, danger) keeps its old signature, so Clear history / Clear all data work unchanged.
+3. Snackbar showToast(message, {action:{label,onClick}, duration}): sits above the dock (measured, also above download cards), one at a time
+   (a new message swaps with the old one), exit animation, swipe sideways to dismiss, 5 s when it has an action. Same showToast name,
+   so every existing call site works. Undo added: Favorites (replaces the old custom bar) and Book detail heart (remove -> Undo).
+   An Undo toast is dismissed when you change screen.
+4. Removed old CSS: .toast, .toast-region, .modal-backdrop, .modal*, .more-info-dialog*, .fv-undo. Selectors that checked for open dialogs
+   (pull-to-refresh, header hide, native pull-refresh) now look for [data-kr-overlay].
+5. Reduced motion: no slide/scale, just a quick fade.
+
+NOT TOUCHED: reader's own sheets/toast (.lr-*, Step 6), popup menus (.lb-menu), Java.
+UNDO: delete css/overlays.css, js/features/overlays.js, the <link>, and restore the old showToast/confirmDialog/showInfoSheet blocks and backup.js dialog (previous zip).

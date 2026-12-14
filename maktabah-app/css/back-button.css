@@ -1,0 +1,37 @@
+/* One back button everywhere (v1.16 step 6i): the round glass "‹" from the Settings sub-screens (.detail-back).
+   Older icon-btn rules win on specificity in some bars, so the look is restated here per context. */
+.icon-btn.detail-back {
+  width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; padding: 0; display: grid; place-items: center;
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 68%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: var(--shadow-sm);
+  transition: transform .14s ease;
+}
+.icon-btn.detail-back:active { transform: scale(.9); }
+.icon-btn.detail-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+[dir="rtl"] .icon-btn.detail-back svg { transform: scaleX(-1); }
+
+/* Favorites + Class header: back + title */
+.fv-page .fav-top { gap: 12px; }
+.fv-page .fav-top .detail-back { margin-inline-start: -2px; }
+
+
+/* Search header */
+.sr-top .detail-back { flex: 0 0 auto; }
+
+/* Reader toolbar */
+.reader-shell .reader-top .icon-btn.detail-back {
+  width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%;
+  background: color-mix(in srgb, var(--surface) 68%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+  box-shadow: var(--shadow-sm); font-size: inherit;
+}
+.reader-shell .reader-top .icon-btn.detail-back:active { background: color-mix(in srgb, var(--surface-3) 80%, transparent); transform: scale(.9); }
+
+@media (pointer: coarse) {
+  :root:root .icon-btn.detail-back { width: 48px; height: 48px; min-width: 48px; min-height: 48px; flex-basis: 48px; }
+  :root:root .reader-shell .reader-top .icon-btn.detail-back { width: 48px; height: 48px; flex-basis: 48px; }
+}
+@media (prefers-reduced-motion: reduce) { .icon-btn.detail-back { transition: none; } }

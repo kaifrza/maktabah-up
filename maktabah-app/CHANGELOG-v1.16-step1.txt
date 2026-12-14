@@ -1,0 +1,12 @@
+v1.16 / Step 1 - Native-feel foundation (CSS + index.html only, no JS / Java changes)
+
+1. index.html: viewport now locks pinch / double-tap zoom (maximum-scale=1, user-scalable=no).
+2. css/base.css: html/body overscroll-behavior is now "none" (was contain-y). Pull-to-refresh is the native SwipeRefreshLayout, so it is not affected.
+3. :hover rules (20 of them, in book-card / components / download-status / navigation / online-reader .css) are wrapped in
+   @media (hover: hover), so nothing stays "stuck" highlighted after a tap. Rules already guarded were not touched.
+4. css/native-touch.css (new, loaded last): 48px minimum touch targets on touch screens.
+   Icon buttons / buttons grow to 48px; chips keep their look but get an invisible 48px tap area. Delete the file + its <link> to undo.
+   css/library.css: .file-card-delete hit area 44 -> 48.
+5. Fonts: no change needed. ci/build-apk.yml already bundles Noto Naskh + Plus Jakarta Sans and swaps out the Google Fonts link in the APK.
+   (The CDN link stays in index.html only for the browser preview.)
+Not in this step (later): reader toolbars (.lr-*, .reader-shell) sizes, M3 tokens, ripple, back-button, sheets.

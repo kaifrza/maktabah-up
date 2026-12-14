@@ -1,0 +1,16 @@
+v1.16 Step 6f - Home redesign (cleaner, fewer words)
+
+Built on the Step 6e zip. Only CSS changed (css/home-clean.css rewritten); markup, ids and logic in js/app.js untouched.
+
+Home now:
+- Continue card: one compact row. Small cover, "Continue" kicker, title (max 2 lines), thin bar + "Page X of Y",
+  round arrow. Author and percent text removed from this card. Whole card is the button.
+- Shelves (Recently added / Recently opened / Favorites): smaller cards (112px, more of the next book peeks in),
+  cover + progress line + title only. Author, type/pages line and Archive badge hidden on Home shelves.
+- Hearts: removed from Recently added / Recently opened shelves (toggle stays on the book page and the Library);
+  kept (smaller) on the Favorites shelf so a favorite can be removed.
+- Section heads: smaller title, count subtitle hidden, "See all" is a quiet 48px tap target.
+- Welcome (no history) and empty states: calmer, one friendly line + one action (unchanged copy/buttons).
+- Sync strip, 320dp and 390dp, RTL/Urdu, light/dark, reduced motion: checked, no overflow, no console errors.
+
+Files: css/home-clean.css. ci/build-apk.yml: unchanged. No Java change.

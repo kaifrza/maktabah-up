@@ -1,0 +1,10 @@
+v1.23: Library header cleanup + bottom sheets without the x button.
+
+1. Library screen: the row under the header (title "Library" + Multi window + Downloads buttons) is gone.
+   Multi window and Downloads now sit in the app header and replace Favourites / Search on this screen only
+   (every other screen keeps Favourites / Search). The download count badge and the "resume" dot still work.
+   js/app.js: shell() got an optional 4th argument { actions } that replaces the header's right-hand buttons.
+
+2. Bottom sheets (all of them, via openSheet in js/features/overlays.js): the x button is removed.
+   A sheet closes by dragging it down, tapping outside it, Esc or Android Back. Restore-backup keeps its Cancel button.
+Version label: v1.23.

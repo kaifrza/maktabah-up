@@ -1,0 +1,26 @@
+/* v1.16 Step 4 (loaded last). Delete this file + its <link> to undo the CSS half; see js/features/transitions.js and header-context.js. */
+
+/* The old screen on forward/back, kept for a moment while it fades out (js/features/transitions.js) */
+.kr-ghost {
+  position: fixed;
+  inset: 0;
+  z-index: 48;                 /* under the new header (50) and the dock (49) */
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout paint style;
+}
+.kr-ghost-inner { position: absolute; }
+.kr-ghost *, .kr-ghost *::before, .kr-ghost *::after { animation: none !important; }   /* re-attached nodes must not replay their entrance */
+
+/* Header: app name only while the page's big title is visible; the screen name appears when it has scrolled away */
+.topbar[data-big-title] .brand-context {
+  max-height: 1.6em;
+  transition: opacity .2s ease, transform .2s ease;
+}
+.topbar[data-big-title]:not(.has-ctx) .brand-context {
+  opacity: 0;
+  max-height: 0;
+  margin-top: 0;
+  transform: translateY(3px);
+}
+@media (prefers-reduced-motion: reduce) { .topbar[data-big-title] .brand-context { transition: none; } }

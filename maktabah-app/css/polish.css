@@ -1,0 +1,67 @@
+/* ===== Home polish: motion, scroll hints, small touches (loads last) ===== */
+
+/* Entrance: only when arriving at Home (class added from JS) */
+.hp-animate > * { animation: hp-rise .6s cubic-bezier(.2, .8, .2, 1) backwards; }
+.hp-animate > :nth-child(1) { animation-delay: 0ms; }
+.hp-animate > :nth-child(2) { animation-delay: 60ms; }
+.hp-animate > :nth-child(3) { animation-delay: 120ms; }
+.hp-animate > :nth-child(4) { animation-delay: 180ms; }
+.hp-animate > :nth-child(5) { animation-delay: 240ms; }
+.hp-animate > :nth-child(n+6) { animation-delay: 300ms; }
+@keyframes hp-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* Continue-reading progress fills in */
+.hp-animate .lead-bar span { transform-origin: left center; animation: hp-fill .9s .3s cubic-bezier(.2, .8, .2, 1) backwards; }
+html[dir="rtl"] .hp-animate .lead-bar span { transform-origin: right center; }
+@keyframes hp-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.home-lead .cta-btn i { transition: transform .22s ease; }
+.home-lead:active .cta-btn i { transform: translateX(4px); }
+html[dir="rtl"] .home-lead:active .cta-btn i { transform: translateX(-4px); }
+
+/* Section titles get a small accent bar; "See all" is an easier target */
+.home-page .section-title { display: flex; align-items: center; gap: 9px; }
+.home-page .section-title::before { content: ""; flex: 0 0 4px; width: 4px; height: 1.05em; border-radius: 4px; background: linear-gradient(180deg, var(--accent), var(--accent-2)); }
+.home-page .section-link { min-height: 34px; display: inline-flex; align-items: center; transition: transform .14s ease, background-color .2s ease; }
+.home-page .section-link:active { transform: scale(.94); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+
+/* Quick chips: comfortable touch size + keyboard focus */
+.home-chip { min-height: 42px; }
+.home-chip:focus-visible, .section-link:focus-visible, .shelf-more:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
+
+/* Search pill: clear button + icon reacts to focus */
+.search-pill-icon { transition: color .2s ease; }
+.search-pill:focus-within .search-pill-icon { color: var(--accent); }
+.search-pill-clear {
+  flex: 0 0 auto; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  color: var(--muted); background: var(--surface-2); animation: hp-pop .2s ease both; transition: transform .14s ease;
+}
+.search-pill-clear[hidden] { display: none; }
+.search-pill-clear:active { transform: scale(.88); }
+.search-pill-clear svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+@keyframes hp-pop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: none; } }
+
+/* Welcome art drifts slowly */
+.welcome-art { animation: hp-spin 60s linear infinite; }
+@keyframes hp-spin { to { transform: rotate(360deg); } }
+
+/* Friendly empty state (catalogue not available) */
+.hp-empty {
+  display: grid; justify-items: center; gap: 6px; padding: 26px 18px; text-align: center; border-radius: 24px;
+  background: var(--surface); border: 1px dashed color-mix(in srgb, var(--accent) 35%, var(--border));
+}
+.hp-empty .ico { width: 34px; height: 34px; color: var(--accent); opacity: .85; }
+.hp-empty strong { font-size: 1rem; font-weight: 800; line-height: 1.6; }
+.hp-empty p { margin: 0; max-width: 28ch; font-size: .86rem; line-height: 1.8; color: var(--muted); }
+.hp-empty .cta-btn { margin-top: 8px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-animate > *, .hp-animate .lead-bar span, .welcome-art, .search-pill-clear { animation: none; }
+}
+
+/* Book already saved on this phone: the Download button turns into a calm "Downloaded" state */
+.btn.is-downloaded {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+  background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  cursor: default;
+}

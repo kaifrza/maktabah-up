@@ -1,0 +1,38 @@
+v1.16 Step 6b - Library screen: clean layout
+
+Request: "Ab library ka redesign shuru kr do" (Library felt bhid bhaad, same clean goal as More).
+
+Before: title + intro, a big Multi-window card with button, a Downloads card, search, chips, a toolbar (status pill, sort dropdown, grid/list pill),
+then cards with source row + pages row + date + a trash button on every book. About 540px of chrome before the first book.
+Now: about 230px.
+
+Layout (top to bottom)
+  1. Title "Library" + two round icon buttons
+       - Multi window (APK only): opens a sheet (short line, "New window", "Resume (n)" + the books of the last session). A small dot shows when a session can be resumed.
+       - Downloads: opens the Downloads screen. A number badge while books download, a red dot when something failed, nothing otherwise.
+  2. Search pill (same behaviour, remembered text)
+  3. Source chips - only shown when the list has more than one source (All / Maktabah / WhatsApp ...). Quiet outline style, chosen chip is tinted.
+  4. One thin bar: count ("8 PDFs") or scan state on one side, "Newest v" (sort sheet) and ONE grid/list toggle button on the other.
+       - sort is now a bottom sheet with radio rows (same look as More), closes with Android Back.
+       - scan failed: red text + "Scan again" button right there.
+  5. Books
+       - List view: one rounded group, hairlines between rows (like More). Row = cover, title, author (or source for phone PDFs), "120 pages · 17.5 MB". No date, no icons, no trash.
+       - Grid view: cover, title (2 lines), "120 pages". Source row and date removed.
+       - Books downloaded from the app get a quiet ⋮ (on the cover corner in grid). It opens a sheet: cover + title, Size / Pages / Downloaded date, "Open book",
+         "Delete from phone" (then the same confirm dialog as before).
+  6. Empty states (round icon, bold line, muted line, one button)
+       - no books: "No books yet" [Browse books]
+       - phone never scanned (manual mode): [Scan now] runs the scan right there (before: it sent you to More)
+       - no PDFs found: [Scan again]
+       - search/filter without result: [Clear filters] (clears search + source)
+       - when there is nothing, sort/view buttons are hidden.
+  Permission card and "Android app only" note keep their place above the search.
+
+Unchanged: remembered sort/search/source/page-limit, scroll restore after returning from a book, thumbnails + page counts, missing-file check and
+"download again", delete (native + record), device scan integration, "Show more" paging, view choice saved (krl_library_view_v1).
+
+Files: js/features/library-screen.js (markup + sheets, logic kept), css/library.css (rewritten, one file instead of 5 layers),
+js/features/touch-feel.js (ripple/tick for the new buttons), css/native-touch.css (48px rules), css/icon-fix.css + css/touch-fix.css (stale Library rules removed),
+css/transfers.css (old Library Downloads card removed). Removed css/multi.css (its only content was the old multi-window card) and its <link> in index.html.
+ci/build-apk.yml: unchanged.
+UNDO: use maktabah-v1.16-step6a.zip.

@@ -1,0 +1,9 @@
+v1.12 - Multi window header + landscape status bar
+- Multi window: top toolbar now shows/hides like the reader (tap a page = toggle, scrolling hides it). Status bar hides with it.
+- Multi window: each book's header is one thin line; 3 dots are horizontal; Close/Maximise/Move/Info all live inside the 3-dot menu.
+- Landscape (main app, reader, multi window): status bar strip removed; swipe from the top edge shows it briefly. Camera cutout area is used too.
+- Files: MuMultiActivity, MuReaderActivity, MainActivity, KRDownloaderPlugin (setImmersive), js/features/multi-window.js (autoHide pass-through).
+- Landscape multi window: panes now reach the camera-cutout edge (no blank side strip).
+- Portrait (multi window + reader): status bar always visible; books start below it.
+- Multi window: book name in each pane header is vertically centred (Urdu no longer clipped); header 24dp.
+- Landscape: panes/book ignore status-bar and cutout insets (full screen top/left/right); only a real side navigation bar is respected.

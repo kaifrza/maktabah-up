@@ -1,0 +1,100 @@
+/* Archive.org in the search screen: tabs, results, badge, favourites filter */
+
+/* ---- Search header becomes two rows: [back][search]  /  [tabs] ---- */
+.sr-top { flex-wrap: wrap; row-gap: 8px; }
+.sr-tabs {
+  flex: 1 0 100%; display: flex; gap: 4px; padding: 4px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--border);
+}
+.sr-tab {
+  flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 12px; border: 0; border-radius: 999px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  background: transparent; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 700;
+  white-space: nowrap; transition: background .18s, color .18s, box-shadow .18s, transform .12s;
+}
+.sr-tab:active { transform: scale(.97); }
+.sr-tab.is-active { background: var(--surface); color: var(--accent-2); box-shadow: var(--shadow-sm); }
+[data-theme="dark"] .sr-tab.is-active { color: var(--text); }
+.sr-tab .ia-svg { width: 17px; height: 17px; flex: none; }
+.sr-tab-n {
+  font-style: normal; font-size: .72rem; font-weight: 800; line-height: 1; padding: 3px 7px; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-2);
+}
+[data-theme="dark"] .sr-tab-n { color: var(--text); }
+.sr-tab-n:empty { display: none; }
+.sr-panel[hidden] { display: none; }
+
+/* ---- Shared icon ---- */
+.ia-svg { width: 1.1em; height: 1.1em; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- Archive tab ---- */
+.ia-intro {
+  display: flex; align-items: flex-start; gap: 10px; margin: 2px 0 16px; padding: 11px 14px;
+  border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 20%, var(--border));
+  color: var(--muted); font-size: .84rem; line-height: 1.8;
+}
+.ia-intro .ia-svg { width: 20px; height: 20px; margin-top: 3px; flex: none; color: var(--accent); }
+.ia-foot { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 20px; min-height: 48px; }
+.ia-note { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.7; text-align: center; }
+.ia-note.is-warn { color: var(--danger); }
+.ia-spin { animation: ia-rot .9s linear infinite; }
+@keyframes ia-rot { to { transform: rotate(360deg); } }
+
+/* "Search Archive.org" button inside the empty state */
+.sr-cta.ia-cta { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.sr-cta.ia-cta .ia-svg { width: 19px; height: 19px; }
+
+/* Hint under the library results */
+.ia-nudge {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 26px 0 4px; padding: 14px 16px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 38%, var(--border)); border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+}
+.ia-nudge-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface)); }
+.ia-nudge-ico .ia-svg { width: 20px; height: 20px; }
+.ia-nudge p { margin: 0; flex: 1 1 140px; font-weight: 700; font-size: .92rem; line-height: 1.7; }
+
+/* ---- Archive books everywhere (search, favourites, home) ---- */
+.book-card .card-cover { position: relative; }
+.ia-badge {
+  position: absolute; inset-inline-start: 8px; bottom: 8px; z-index: 2;
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px 3px 7px; border-radius: 999px;
+  background: rgba(17, 20, 24, .78); color: #fff; font: 700 .66rem/1.5 var(--font-ui); letter-spacing: .02em;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); pointer-events: none;
+}
+.ia-badge .ia-svg { width: 12px; height: 12px; }
+.book-card.is-archive .book-type {
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent-2);
+}
+[data-theme="dark"] .book-card.is-archive .book-type { color: var(--text); }
+
+/* ---- Favourites: Library / Archive.org filter ---- */
+.fv-src[hidden] { display: none; }
+
+.sr-chip.ia-chip-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.sr-chip.ia-chip-btn .ia-svg { width: 18px; height: 18px; }
+
+/* More screen: cover cache line */
+
+/* ---- Archive tab: language filter + "also searched in Urdu script" ---- */
+.ia-urdu-note { margin: -6px 2px 14px; color: var(--muted); font-size: .82rem; line-height: 1.8; }
+.ia-urdu-note[hidden], .ia-tools[hidden] { display: none; }
+.ia-urdu-note bdi { color: var(--accent-2); font-weight: 800; font-size: .95rem; }
+[data-theme="dark"] .ia-urdu-note bdi { color: var(--text); }
+.ia-tools { display: flex; gap: 8px; margin: 0 0 16px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.ia-tools::-webkit-scrollbar { display: none; }
+.ia-chip {
+  flex: none; min-height: 38px; padding: 0 16px; border-radius: 999px; font: inherit; font-size: .86rem; font-weight: 700; white-space: nowrap;
+  border: 1px solid var(--border); background: var(--surface); color: var(--muted); transition: background .15s, color .15s, border-color .15s;
+}
+.ia-chip[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent-2);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+[data-theme="dark"] .ia-chip[aria-pressed="true"] { color: var(--text); }
+
+/* Pull-to-refresh on the search screen: show the "pull" pill below the sticky search bar instead of on top of it.
+   (:has() is ignored by very old WebViews - the pill then simply stays at the top as on other screens.) */
+body:has(.sr-screen) .pull-refresh-indicator { top: calc(var(--sat, 0px) + 76px); }

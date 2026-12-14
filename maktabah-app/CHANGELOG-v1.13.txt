@@ -1,0 +1,3 @@
+v1.13 - Step 1: safe base (no visual change)
+- BUILD_TAG was still "v1.3"; the More screen footer, privacy text and diagnostics showed the wrong version.
+- Audit done: all JS passes syntax check. CI already bundles/minifies CSS+JS, so CSS files are left untouched (load order matters).

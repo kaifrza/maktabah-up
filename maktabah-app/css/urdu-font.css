@@ -1,0 +1,15 @@
+/* Typography fix + optional Nastaliq.
+   1) Latin letters/digits (Maktabah, 1 2 3) use Plus Jakarta Sans. Noto Naskh also contains Latin glyphs (in a serif look),
+      so with Naskh first it was taking the Latin text too. Plus Jakarta Sans has no Arabic glyphs, so Urdu still falls through to Naskh.
+   2) To try the Nastaliq style: in index.html change <html lang="ur" dir="rtl"> to <html lang="ur" dir="rtl" data-urdu="nastaliq">. */
+html[dir="rtl"] body,
+html[lang="ur"] body {
+  font-family: "Plus Jakarta Sans", "Plus Jakarta Sans Variable", var(--font-urdu), system-ui, sans-serif;
+}
+html[data-urdu="nastaliq"] {
+  --font-urdu: "Amiri", "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Noto Naskh Arabic", serif;
+}
+html[data-urdu="nastaliq"] body { line-height: 2.1; font-size: 1rem; }
+html[data-urdu="nastaliq"] h1, html[data-urdu="nastaliq"] h2, html[data-urdu="nastaliq"] h3,
+html[data-urdu="nastaliq"] strong, html[data-urdu="nastaliq"] button, html[data-urdu="nastaliq"] small,
+html[data-urdu="nastaliq"] p, html[data-urdu="nastaliq"] span { line-height: 2; }

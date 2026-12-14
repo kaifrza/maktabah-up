@@ -1,0 +1,59 @@
+/* v1.14 - native feel (loaded last). CSS only; every rule here is additive and can be deleted on its own.
+   1. Screen transitions (class / category / search / favorites / transfers), triggered from js/app.js (playPageEnter).
+   2. Press feedback for the few tappable things that had none.
+   3. App-like touch behaviour: no image drag / callout, no text selection on controls, hidden scrollbars on touch screens. */
+
+/* ---------- 1. Screen transitions ---------- */
+#app { overflow-x: clip; }   /* the slide-in must never create a sideways scrollbar */
+@keyframes kr-enter {
+  from { opacity: 0; transform: translateX(var(--kx, 22px)); }
+  to   { opacity: 1; transform: none; }
+}
+/* forward: arrives from the leading edge (right in English, left in Urdu); back: short slide from the opposite side */
+html:not([dir="rtl"]) .page[data-enter="fwd"]  { --kx: 22px; }
+html[dir="rtl"]       .page[data-enter="fwd"]  { --kx: -22px; }
+html:not([dir="rtl"]) .page[data-enter="back"] { --kx: -14px; }
+html[dir="rtl"]       .page[data-enter="back"] { --kx: 14px; }
+.page[data-enter] { animation: kr-enter .26s cubic-bezier(.2, .8, .2, 1); }
+.page[data-enter="back"] { animation-duration: .2s; }
+.perf-lite .page[data-enter] { animation: none; }
+@media (prefers-reduced-motion: reduce) { .page[data-enter] { animation: none; } }
+
+/* ---------- 2. Press feedback where there was none ---------- */
+.section-link:active,
+.mo-copy:active,
+.sr-cta:active { opacity: .68; }
+.sr-cta:active { transform: scale(.97); }
+
+/* ---------- 3. App-like touch behaviour ---------- */
+img, a { -webkit-touch-callout: none; }
+img { -webkit-user-drag: none; user-drag: none; }
+.topbar, .bottom-nav, .detail-top, .book-card, .class-row, .home-chip, .nav-item,
+.mo-row, .mo-setting-head, .file-card-main, .file-main, .lb-chip, .fv-chip, .sr-tab {
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+@media (pointer: coarse) {
+  /* thin scrollbars look like a website on a phone; touch scrolling itself is unchanged */
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { width: 0; height: 0; display: none; }
+}
+
+/* ---------- 4. More > Vibration switch ---------- */
+.mo-ico.is-violet { --c1: #a98ae6; --c2: #7a52c9; }
+.mo-switch {
+  position: relative; flex: none; width: 52px; height: 32px; padding: 0; border: 0; border-radius: 999px;
+  background: var(--surface-3); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--border); transition: background-color .22s ease, box-shadow .22s ease;
+}
+.mo-switch-thumb {
+  position: absolute; top: 4px; inset-inline-start: 4px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 5px rgba(0, 0, 0, .28);
+  transition: inset-inline-start .24s cubic-bezier(.2, .8, .2, 1), width .16s ease;
+}
+.mo-switch[aria-checked="true"] { background: var(--accent); box-shadow: none; }
+.mo-switch[aria-checked="true"] .mo-switch-thumb { inset-inline-start: 24px; }
+.mo-switch:active .mo-switch-thumb { width: 29px; }
+.mo-switch[aria-checked="true"]:active .mo-switch-thumb { inset-inline-start: 19px; }
+.mo-haptic-test { width: 100%; min-height: 46px; }
+.mo-haptic-test[disabled] { opacity: .45; pointer-events: none; }
+.perf-lite .mo-switch, .perf-lite .mo-switch-thumb { transition: none; }

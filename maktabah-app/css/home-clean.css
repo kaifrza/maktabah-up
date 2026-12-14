@@ -1,0 +1,85 @@
+/* v1.16 step 6f: Home, clean. Scoped to .home-page; loaded after the older layers on purpose. */
+
+/* Sync notice: one slim round strip */
+.home-page > .sync-banner {
+  margin: 2px 0 0; padding-block: 6px; padding-inline: 14px 6px; gap: 10px; flex-wrap: nowrap;
+  border-radius: 999px; font-size: .8rem; line-height: 1.55;
+}
+.home-page > .sync-banner > i { font-size: 1.05rem; }
+.home-page > .sync-banner > span { flex: 1 1 auto; }
+:root:root .home-page .sync-retry { position: relative; min-height: 36px; height: 36px; padding: 0 14px; font-size: .8rem; }
+.home-page .sync-retry::after { content: ""; position: absolute; inset: -6px -4px; }
+
+/* Continue reading: one compact row, the whole card is the button */
+.home-page .home-lead {
+  margin-top: 14px; padding: 12px; gap: 14px; border-radius: 28px; min-height: 108px;
+}
+.home-page .lead-cover { flex-basis: 64px; }
+.home-page .lead-copy { gap: 0; align-self: center; }
+.home-page .lead-kicker { font-size: .7rem; letter-spacing: 0; }
+.home-page .lead-title { font-size: 1.02rem; line-height: 1.6; -webkit-line-clamp: 2; }
+.home-page .lead-author, .home-page .lead-pct { display: none; }
+.home-page .lead-progress { margin-top: 8px; }
+.home-page .lead-bar { height: 5px; }
+.home-page .lead-progress .lead-meta { margin-top: 5px; }
+.home-page .lead-progress small { font-size: .72rem; }
+.lead-go {
+  flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%;
+  color: var(--on-accent, #fff); background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 32%, transparent);
+  transition: transform .22s cubic-bezier(.3, 1.4, .5, 1);
+}
+.lead-go i { font-size: .95rem; }
+.home-lead:active .lead-go { transform: scale(.9); }
+
+/* Welcome (no history): calm, one line + one button, art stays still */
+.home-page .home-welcome { margin-top: 14px; padding: 20px 18px 20px 20px; border-radius: 28px; }
+.home-page .welcome-title { margin: 0 0 12px; font-size: 1.15rem; max-width: 12em; }
+.home-page .welcome-art { animation: none; width: 88px; height: 88px; opacity: .2; }
+
+/* Sections: smaller title, no subtitle, "See all" is a quiet round chevron */
+.home-page .home-shelf-section { margin-top: 22px; }
+.home-page .section-head { margin: 0 0 2px; align-items: center; }
+.home-page .section-head .section-title { font-size: 1.08rem; }
+.home-page .section-head .section-title::before { display: none; }
+.home-page .section-subtitle { display: none; }
+:root:root .home-page .section-link {
+  min-width: 48px; min-height: 48px; display: inline-flex; align-items: center; justify-content: center;
+  padding: 0 4px; background: none; font-size: .8rem; font-weight: 700; color: var(--muted);
+}
+
+/* Shelves: cover + title only, smaller cards so more of the next one peeks in */
+.home-page .shelf { --shelf-card-w: 112px; gap: 12px; padding-block: 4px 6px; }
+.home-page .shelf .book-author,
+.home-page .shelf .book-meta,
+.home-page .shelf .ia-badge { display: none; }
+.home-page .shelf .book-info { padding: 8px 2px 0; }
+.home-page .shelf .book-title {
+  margin: 0; font-size: .84rem; font-weight: 700; line-height: 1.6;
+  color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.home-page .shelf .read-line + .book-info { padding-top: 6px; }
+/* hearts: only on the favorites shelf (toggle also lives on the book page) */
+.home-page #recentShelf .favorite-btn, .home-page #earlierShelf .favorite-btn { display: none; }
+.home-page #favShelf .favorite-btn { inset-block-start: 5px; inset-inline-end: 5px; width: 30px; height: 30px; }
+.home-page #favShelf .favorite-btn .heart { width: 16px; height: 16px; }
+.home-page .shelf-more { flex-basis: 84px; height: calc(var(--shelf-card-w) * 1.5); border-radius: 18px; }
+@media (min-width: 720px) {
+  .home-page .shelf { --shelf-card-w: 140px; }
+}
+
+/* Empty states: one friendly line + one action */
+.home-page .hp-hint {
+  display: grid; justify-items: center; gap: 4px; padding: 20px 18px 16px; text-align: center; border-radius: 28px;
+}
+.home-page .hp-hint > .ico { width: 30px; height: 30px; margin-bottom: 2px; }
+.home-page .hp-hint strong { font-size: .95rem; }
+.home-page .hp-hint p { font-size: .82rem; line-height: 1.7; }
+.home-page .hp-hint .cta-btn { margin-top: 10px; }
+.cta-btn.hp-soft { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); box-shadow: none; }
+.home-page .hp-empty { border-radius: 28px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lead-go { transition: none; }
+}

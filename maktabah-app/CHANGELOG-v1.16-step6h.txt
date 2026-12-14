@@ -1,0 +1,19 @@
+v1.16 Step 6h - Favorites screen redesign
+
+Built on Step 6g (landscape cutout fix, included unchanged). Changed: js/app.js (renderFavorites + two imports), css/favorites.css (rewritten).
+No native (Java) change: a normal web update, no new APK permissions.
+
+Favorites now speaks the same language as Library:
+- Search pill (appears from 6 books) with clear button.
+- Filter chips with counts: All / Reading / Not started / Finished, plus Library / Archive when both kinds are saved.
+  Chips with nothing inside are hidden; the row hides when there is nothing to filter.
+- One bar: result count ("2 of 12") when filtering, a sort menu (Recently saved / Recently opened / Title A-Z) and a grid/list switch.
+- Grid: three covers per row with reading-progress line, title and author (twice as many books per screen as before).
+- List: rounded group, cover, title, author, "type - pages - %" and a progress bar.
+- Heart on every book is filled; tap = remove, the card shrinks away and a toast offers Undo (order is kept on Undo).
+- Books that cannot be opened right now stay visible, dimmed, with "Currently unavailable".
+- Empty: "No favorite books yet" + Browse books. No match: "No matching books" + Clear filters.
+- Remembered: grid/list choice (krl_fav_view_v1). Sort, filter and search reset when you open the screen again.
+- Light/dark, Urdu RTL, 320dp-390dp checked, no horizontal scroll, reduced motion respected, no console errors.
+
+Not changed: how favorites are stored (krul:v1:favorites), the heart on the book page, Library, Home.

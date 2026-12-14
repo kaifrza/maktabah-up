@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mirror of the md tokens in css/variables.css (same hex values). Keep both in sync. Copied into android/app/src/main/res by ci/build-apk.yml. -->
+<resources>
+    <color name="kr_md_primary">#FF046492</color>
+    <color name="kr_md_on_primary">#FFFFFFFF</color>
+    <color name="kr_md_primary_container">#FFCCE5FE</color>
+    <color name="kr_md_on_primary_container">#FF001E30</color>
+    <color name="kr_md_secondary">#FF4B6174</color>
+    <color name="kr_md_on_secondary">#FFFFFFFF</color>
+    <color name="kr_md_secondary_container">#FFCEE5FC</color>
+    <color name="kr_md_on_secondary_container">#FF041E2E</color>
+    <color name="kr_md_tertiary">#FF705C25</color>
+    <color name="kr_md_on_tertiary">#FFFFFFFF</color>
+    <color name="kr_md_tertiary_container">#FFFCDFA2</color>
+    <color name="kr_md_on_tertiary_container">#FF241B00</color>
+    <color name="kr_md_error">#FFBA1A1A</color>
+    <color name="kr_md_on_error">#FFFFFFFF</color>
+    <color name="kr_md_error_container">#FFFFDAD6</color>
+    <color name="kr_md_on_error_container">#FF93000A</color>
+    <color name="kr_md_surface">#FFF5FAFF</color>
+    <color name="kr_md_surface_dim">#FFD5DBE0</color>
+    <color name="kr_md_surface_bright">#FFF5FAFF</color>
+    <color name="kr_md_surface_container_lowest">#FFFFFFFF</color>
+    <color name="kr_md_surface_container_low">#FFEFF4FA</color>
+    <color name="kr_md_surface_container">#FFE9EEF4</color>
+    <color name="kr_md_surface_container_high">#FFE3E9EE</color>
+    <color name="kr_md_surface_container_highest">#FFDEE3E9</color>
+    <color name="kr_md_on_surface">#FF181C20</color>
+    <color name="kr_md_on_surface_variant">#FF3E4851</color>
+    <color name="kr_md_outline">#FF6E7882</color>
+    <color name="kr_md_outline_variant">#FFBDC8D3</color>
+    <color name="kr_md_inverse_surface">#FF2D3135</color>
+    <color name="kr_md_inverse_on_surface">#FFECF1F7</color>
+    <color name="kr_md_inverse_primary">#FF92CDFE</color>
+    <color name="kr_md_scrim">#52000000</color>
+</resources>

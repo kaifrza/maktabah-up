@@ -1,0 +1,5 @@
+v1.16 step 7d: Book detail and inner screens (includes 7a-7c)
+- Book detail action bar: solid background (nothing peeks through), flat Read button, tonal download button.
+- Cards/progress on Book detail: no shadow, one radius. Back buttons flat on inner screens.
+- Library, Search, Favorites, More already follow the new rhythm via 7a-7c; no structural change.
+Files: css/clean.css.

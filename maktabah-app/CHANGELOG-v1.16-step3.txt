@@ -1,0 +1,35 @@
+v1.16 / Step 3 - Touch feel (ripple + haptics)
+
+1. js/features/touch-feel.js (new) + css/touch-feel.css (new, loaded last):
+   Ripple on all tappable controls (buttons, icon buttons, chips, tabs, list rows, class/book cards, Library and Downloads rows, More rows).
+   - Drawn in one transient overlay on <body>; no component markup, overflow or position was changed.
+   - Starts 45 ms after touch-down; dropped if the finger moves more than 10 px or the page scrolls (no flashing while scrolling).
+   - A quick tap still shows it (minimum 150 ms), then fades in 300 ms. Colour follows the control's own text colour.
+   - Off only when the system asks for reduced motion. Stays on in perf-lite (one element, transform/opacity only).
+   - Bottom dock items are excluded (they already have the moving indicator). Add data-no-ripple to any element or parent to opt out.
+2. Haptics on selection controls via one delegated click handler: chips/tabs/segmented buttons/view toggle = tick, Vibration switch = light,
+   destructive confirm in dialogs = heavy. Uses js/utils/haptics.js, so More > Vibration still turns it off; existing haptic calls are not doubled (40 ms guard).
+3. js/app.js: one import + initTouchFeel() in init. index.html: one <link> for touch-feel.css (same format, so ci/optimize-web.py still merges it).
+4. Existing press-scale rules were reviewed: most tappables already had one, so none were added. Audit finding #2 corrected.
+
+NOT TOUCHED: cursor:pointer / outline:none leftovers (harmless, no visible effect), reader toolbars (.lr-*) sizes (Step 6), native Java screens (Step 7).
+UNDO: delete css/touch-feel.css, js/features/touch-feel.js, its <link>, and the import + initTouchFeel() call.
+
+---- step3b (fixes after phone test) ----
+A. Ripple now lives INSIDE the pressed control (was a floating overlay), so it scrolls with the control, vertically and in shelves.
+   A touch that starts scrolling within 45 ms shows no ripple; after that the ripple stays on its control and fades.
+   Book cards: the ripple is drawn on the rounded cover (neutral grey, visible on dark and light covers), not on the square card box.
+B. Bottom dock items now ripple too (css rule + .nav-item in the selector list).
+C. Vibration was too weak to feel: tick was 14 ms / amplitude 90, shorter than most phone motors can render.
+   native/android/KRDownloaderPlugin.java haptic(): tick 25 ms/150, light 32/180, confirm 42/210, heavy 60/255. js/utils/haptics.js browser fallback matched.
+   NEEDS A NEW APK BUILD (Java change). Tab switch, chips, segmented buttons, view toggle, Vibration switch, header buttons (heart/search/back) and
+   dialog danger-confirm all use these. More > Vibration still switches everything off.
+
+---- step3c ----
+A. Ripple timing: bars, dock, menus and dialogs (anything fixed/sticky) now ripple on touch-down with no wait; page content waits only 28 ms
+   (was 45) to tell a tap from a scroll. The grow animation starts in the same frame (no extra rAF). A flick that starts within 40 ms of the
+   ripple appearing removes it instantly; a ripple older than that stays on its control and fades.
+B. Dock ripple is the same pill as the active-tab highlight (62x32, 16px radius, 4px from top), centred on the icon, for every tab.
+C. More > Vibration: new "Strength" selector (Low / Medium / High / Max, default Medium, stored in "kr.haptics.level"). Picking a level
+   buzzes at that level. Disabled while Vibration is off. Strength = buzz length x (1.2 / 2.0 / 2.8 / 3.6) and motor amplitude x (0.85 / 1.2 / 1.5 / 1.7), capped at 130 ms / 255.
+   Native (KRDownloaderPlugin.haptic) takes dur/amp from JS; browser fallback scales its duration the same way. NEEDS A NEW APK BUILD for the motor part.

@@ -1,0 +1,23 @@
+v1.16 Step 6d2 - Library: pinned row removed, sort hold-and-slide fixed (tick + ripple, works outside the menu too)
+
+1. Pinned chips/bar row REMOVED. The chips + count/sort/view row now scrolls away with the page (plain block, no sticky, no
+   IntersectionObserver, no transform rule). The header hide/show behaviour is unchanged.
+2. Why hold-and-slide did not select: Android's native pull-to-refresh took over the downward slide and cancelled the touch
+   (pointercancel), so the menu stayed open but nothing was picked. Fix: while the finger is on the Sort button, pull-to-refresh is
+   switched off (native-ptr.js holdNativePtr, uses the existing setPullRefresh call: no new APK code), and switched back on when the
+   finger lifts or the screen closes.
+3. Hold-and-slide now:
+   - finger down: after 130 ms hold (or a slide > 8px) the menu opens; slide the finger up/down.
+   - the option under the finger gets: soft highlight + tick (pops in) + a ripple growing from the finger + a tick vibration.
+     The old tick on the current sort hides while you slide, so only one tick is visible.
+   - only the finger's HEIGHT counts: it can be anywhere left/right, also outside the menu. Above the first option = none,
+     below the last = last option.
+   - lift on an option = chosen and menu closes. Lift above the options = menu stays open (like a tap).
+   - tap works as before (menu opens, tap an option; tap the button again closes).
+4. Smoothness: option positions are measured once when the menu opens (no layout reads while sliding), finger moves are applied once
+   per frame, the final finger position is used on lift, menu opens without any scale/slide in scrub mode so positions are exact from
+   the first frame. Reduced motion: no ripple, no transitions.
+Files: js/features/library-screen.js, js/features/native-ptr.js, css/library.css.
+ci/build-apk.yml: unchanged. No Java change, but the pull-to-refresh switch needs the APK that already has setPullRefresh (it does).
+UNDO: maktabah-v1.16-step6d.zip.
+Tested (Chromium, real touch events via CDP): 390x844 and 320x640, Urdu RTL and English, dark and light, reduced motion: 70 checks passed.

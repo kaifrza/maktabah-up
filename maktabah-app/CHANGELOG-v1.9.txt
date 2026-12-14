@@ -1,0 +1,21 @@
+Maktabah v1.9
+
+Book shelf inside the reader (new)
+- The reader tray has a new "Books" button right after "Look".
+- It opens a full-screen shelf: every readable book (downloads + PDFs found on the phone) as a cover card in one
+  horizontal row. Covers are the first page of each PDF, drawn in the background and cached; the cards in the
+  middle of the screen are the biggest, the row fades in card by card.
+- Tap a card (or "Open"): the current book is saved exactly as with Back (page, bookmarks, highlights, drawings),
+  and the picked book opens in the normal reader.
+- "Together" on any card: the current book and the picked book open side by side in the multi window.
+  (Hidden when this build has no multi window, or the current book is not in the list, e.g. opened with "Open with".)
+- Back / the arrow closes the shelf.
+
+Files
+- native/android/MuBookPicker.java (new): the shelf screen.
+- MuDock.java: BOOKS tray button (hidden in the multi window).
+- MuReaderActivity.java: shelf wiring, two new icons, new texts (Urdu + English), result carries the picked book.
+- KRDownloaderPlugin.java: reader result passes "next"/"nextMode"; openMultiReader has start "open" with a list of keys.
+- MuMultiActivity.java: start "open" opens the listed books side by side (no old session restored).
+- js/features/native-reader.js, js/features/multi-window.js: follow the pick (open next book / open both in multi window).
+- ci/build-apk.yml: unchanged (it already copies every native/android/*.java).

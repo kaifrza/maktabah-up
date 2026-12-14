@@ -1,0 +1,9 @@
+[
+  {"id":"quran-tafseer","name":"قرآن و تفسیر","nameEn":"Quran & Tafsir"},
+  {"id":"hadith","name":"حدیث","nameEn":"Hadith"},
+  {"id":"fiqh","name":"فقہ","nameEn":"Fiqh"},
+  {"id":"aqeedah","name":"عقائد","nameEn":"Aqeedah"},
+  {"id":"seerah","name":"سیرت","nameEn":"Seerah"},
+  {"id":"history","name":"تاریخ","nameEn":"History"},
+  {"id":"urdu-adab","name":"اردو ادب","nameEn":"Urdu Literature"}
+]

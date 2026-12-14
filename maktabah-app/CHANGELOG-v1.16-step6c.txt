@@ -1,0 +1,16 @@
+v1.16 Step 6c - Library: sort menu under the chip (hold + slide) and pinned filter row
+
+1. Sort
+   - The sort is a small menu again, opening right under the "Newest v" chip, on the same side as the chip (right in English, left in Urdu).
+   - Tap the chip: menu opens, tap an option. Tap the chip again / tap outside / scroll / Esc: closes.
+   - Hold + slide (like the new Google apps): put the finger on the chip, the three options appear below, slide to one (it lights up with a small tick),
+     lift the finger there and it is chosen. Lifting anywhere else just closes the menu. The page does not scroll during this gesture.
+   - Keyboard / screen reader still work (button click toggles, options are menuitemradio).
+   - The sort sheet from Step 6b is removed.
+2. Pinned row
+   - Chips + the count / sort / view row stay pinned at the very top (under the status bar) once you scroll to them; the books scroll beneath.
+   - The app header still hides while you read down. When it comes back (scroll up) the pinned row moves just below it, then returns to the top.
+   - While pinned the row gets a soft edge (status-bar strip + fade). Solid background, no blur (cheap on mid-range phones).
+   - If there is only one source (no chips) only the count / sort / view row is pinned.
+Files: js/features/library-screen.js, css/library.css, js/features/touch-feel.js (ripple on menu items).
+UNDO: use maktabah-v1.16-step6b.zip.

@@ -1,0 +1,8 @@
+v1.16 step 6m (includes 6i-6l)
+
+6m: Book details
+- Type / pages / PDF are one single-line capsule (no wrapping). When the book is unavailable the last item becomes a red "Unavailable".
+- Favorite heart moved from the header to the cover corner (same button as on cover cards).
+- Favorite / un-favorite toast no longer has an Undo button.
+- Toasts on this screen sit above the Read bar.
+Files: js/app.js (renderBook), css/book-detail.css.

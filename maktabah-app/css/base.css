@@ -1,0 +1,83 @@
+* {
+  box-sizing: border-box;
+}
+html {
+  min-height: 100%;
+  background: var(--bg);
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+html[dir="rtl"] body {
+  font-family: var(--font-ui);
+}
+button, input, select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+img {
+  max-width: 100%;
+  display: block;
+}
+.hidden, [hidden] {
+  display: none !important;
+}
+button, a, input, select, textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+*, *::before, *::after {
+  -webkit-tap-highlight-color: transparent;
+}
+.btn, .icon-btn, [role="link"], [role="button"] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+html[dir="rtl"] body {
+  font-family: var(--font-ui);
+}
+.section-title {
+  line-height: 1.45;
+}
+button, a, input, select, textarea {
+  max-width: 100%;
+}
+button {
+  touch-action: manipulation;
+}
+img, canvas, svg, video {
+  max-width: 100%;
+}
+@media (pointer: coarse) {
+  .icon-btn, .btn {
+    min-height: 48px;
+  }
+}
+.book-grid {
+  contain: layout style;
+}
+html, body {
+  overscroll-behavior: none;   /* no browser bounce / scroll chaining (pull-to-refresh is native SwipeRefreshLayout) */
+}

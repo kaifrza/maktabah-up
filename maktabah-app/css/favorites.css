@@ -1,0 +1,69 @@
+/* Favorites (v1.16 step 6h): same language as the Library screen.
+   Search pill, filter chips, one bar (sort + view), then a 3-up cover grid or a rounded list with progress.
+   Reuses .lb-* / .file-* styles from library.css; only what is special to favorites lives here. */
+.fv-wrap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-bottom: calc(var(--sab) + 32px); }
+.fv-page .page { padding-top: 12px; }
+
+/* Header: back + title (the count lives in the bar below) */
+.fv-page .fav-top { min-height: 60px; }
+.fv-heading { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fv-heading .fav-title { font-size: 1.15rem; font-weight: 800; line-height: 1.6; }
+.fv-sub { color: var(--muted); font-size: .8rem; line-height: 1.5; }
+
+/* Toolbar pieces (the shared library rules do the rest) */
+.fv-page .lb-search { height: 52px; margin: 0; }
+.fv-page .search-pill[hidden], .fv-page .lb-bar[hidden] { display: none; }
+.fv-page .lb-bar { margin: 0; }
+.fv-page .lb-menu { min-width: 208px; width: max-content; max-width: calc(100vw - 28px); }
+.fv-page .lb-menu button span { white-space: nowrap; }
+.fv-page .lb-sortbtn .ico { font-size: 1.2rem; }
+.fv-page .lb-viewbtn .ico { font-size: 1.45rem; }
+.fv-n {
+  margin-inline-start: 7px; font-size: .76rem; font-weight: 800; font-variant-numeric: tabular-nums; opacity: .65;
+}
+.lb-chip[aria-checked="true"] .fv-n { opacity: 1; }
+/* Count sits at the far end of the bar, opposite the sort + view buttons */
+.fv-page .lb-bar .lb-status { flex: 1; min-width: 0; margin: 0; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Class screen: sub-title under the class name */
+.cl-page .fv-heading { gap: 0; }
+
+/* Hearts: filled = favorite. Tap again to remove; the book stays in the list (dimmed) until the screen is left, so it can be re-added. */
+.fv-page .favorite-btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.fv-page .file-card .favorite-btn { inset-block-start: 6px; inset-inline-end: 6px; width: 30px; height: 30px; min-width: 30px; min-height: 30px; }   /* the 44px tap area comes from ::before */
+.fv-page .file-card .favorite-btn .heart { width: 16px; height: 16px; }
+.fv-page .file-row .favorite-btn {
+  position: relative; inset: auto; flex: none; width: 48px; height: 48px; min-width: 48px; min-height: 48px; margin-inline-end: 4px;
+  border: 0; background: transparent; box-shadow: none; color: var(--muted);
+}
+.fv-page .file-row .favorite-btn.active { background: transparent; border: 0; color: #ee4a5c; }
+.fv-page .file-row .favorite-btn.active .heart { fill: #ee4a5c; stroke: #ee4a5c; }
+.fv-page .file-row .favorite-btn::before { inset: 0; }
+.fv-page .file-row .favorite-btn:active { background: color-mix(in srgb, #ee4a5c 14%, transparent); }
+.fv-page .file-row .favorite-btn .heart { width: 23px; height: 23px; }
+
+/* Books that cannot be opened right now stay visible but quiet */
+.fv-card.is-off .file-card-cover, .fv-row.is-off .file-thumb { opacity: .55; filter: grayscale(.6); }
+.fv-card.is-off .file-card-meta { color: var(--danger); }
+
+/* Un-favorited books stay put and go quiet (the heart stays fully visible) */
+.fv-card .file-card-cover, .fv-card .file-card-title, .fv-card .file-card-meta,
+.fv-row .file-thumb, .fv-row .file-info { transition: opacity .22s ease, filter .22s ease; }
+.fv-card.is-unfaved .file-card-cover, .fv-row.is-unfaved .file-thumb { opacity: .5; filter: grayscale(.75); }
+.fv-card.is-unfaved .file-card-title, .fv-card.is-unfaved .file-card-meta, .fv-row.is-unfaved .file-info { opacity: .55; }
+
+/* View / filter change */
+.fv-list.fv-in { animation: fv-in .24s var(--ease-emphasized-decel, ease-out) both; }
+@keyframes fv-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Empty + no-match: round icon, one line, one muted line, one action */
+.fv-page .lb-empty-ico .ico { font-size: 2.3rem; }
+.fv-page .lb-empty-ico { color: #ee4a5c; background: color-mix(in srgb, #ee4a5c 11%, transparent); }
+.fv-empty.is-nomatch .lb-empty-ico { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.fv-empty { padding-top: 56px; }
+.fv-empty.is-nomatch { padding-top: 36px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fv-card *, .fv-row * { transition: none; }
+  .fv-list.fv-in { animation: none; }
+}

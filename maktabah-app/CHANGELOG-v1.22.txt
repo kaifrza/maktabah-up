@@ -1,0 +1,20 @@
+v1.22: first-page covers on Home + Book details redesign (Play Books layout).
+
+1. Home: downloaded books and PDFs opened from the phone now show the PDF's first page as their cover (Continue card and the
+   "Recently opened" rows). The catalogue / typeset cover stays underneath until the page is ready, and stays if no page can be made.
+   Library: downloaded books get the first page too (it used to be only for PDFs found on the phone).
+   NATIVE CHANGE: KRDownloaderPlugin.thumbnail() now also accepts {id: <download id>} (it used to need a file path).
+   -> the APK must be rebuilt for this; until then the old covers simply stay.
+   New: js/features/pdf-cover.js.
+
+2. Book details (css/detail-v122.css, renderBook in js/app.js, detailShell got an optional 3rd argument for header buttons)
+   - Header: back, heart (favourite, red when on) and a vertical three-dot menu. The menu has two rows only: Original source
+     (disabled with a note when the book has none) and Report a problem. The menu is a bottom sheet.
+   - Hero: small cover on one side, title, author (accent colour) and class name next to it.
+   - Stats row with dividers: Type | Pages | PDF | Available / Unavailable.
+   - Download (outlined) and Read / Continue reading (filled) sit inline under the stats. The bottom bar is gone.
+   - Reading progress shows only once the book has been started. "About this book" has a round arrow that opens / closes the text.
+   - Removed from the page: the big cover with the heart on it, the Original source card, the Report a problem link.
+   - Description text uses dir="auto" so English text no longer ends up with the full stop at the wrong side.
+   - New icon: moreV (vertical dots).
+Version label: v1.22.

@@ -1,0 +1,23 @@
+v1.16 Step 6e - Home screen clean-up + sort menu auto-close
+
+A. Sort menu (Library): hold and slide, then lift the finger on NO option (above the first option, or touch cancelled) = the menu
+   closes by itself. Lift on an option = chosen (unchanged). Tap behaviour unchanged.
+
+B. Home audit (what was wrong): big offline box above search; Continue card had a CTA button although the whole card opens the book,
+   plus kicker + title + author + bar + 2 meta lines; "See all" twice (header pill and a dashed end card on every shelf); green bar before
+   every title; type label under every shelf book; welcome card with kicker and endlessly spinning art; empty favorites box with text only.
+
+C. Home now:
+   - Sync notice: one slim round strip (retry button visually small, 48px tap area).
+   - Continue card: cover + title + author + bar + percent, a round arrow at the end; the whole card is the button (no CTA).
+     Not started yet: shows "Ready to start" instead of the percent.
+   - Welcome card (no history): tagline + one button, art no longer spins (less battery/GPU).
+   - Shelves: one quiet "See all" text link in the header only; end card removed; type label hidden under shelf books; no green bar.
+   - Empty favorites: friendly line + "Explore books" button (opens the catalogue).
+   - Corners rounder (30px cards), spacing a bit tighter.
+Files: js/app.js (renderHome, leadCard, welcomeCard), css/home-clean.css (NEW, linked in index.html after touch-feel.css, no yml change),
+       js/features/library-screen.js.
+ci/build-apk.yml: unchanged. No Java change.
+UNDO: maktabah-v1.16-step6d2.zip.
+Tested (Chromium): 390x844 and 320x640, Urdu RTL + English, dark + light, reduced motion, with and without history/favorites:
+  Home 37 checks + Sort 70 checks passed (overflow, 48px targets, buttons work, no console errors).

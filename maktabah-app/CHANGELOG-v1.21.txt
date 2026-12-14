@@ -1,0 +1,10 @@
+v1.21: Home chips removed, offline-reader books in "Recently opened", lower dock.
+1. Home: the two chips under the Continue card (Downloads, Classes) are gone.
+2. Recently opened now includes every book opened in the offline reader: downloaded books (even if the catalogue no longer lists
+   them, e.g. an Archive.org download after an app restart) and PDFs opened from the phone (file path / "open with").
+   The entry is written as soon as the reader opens, so it is on Home when you come back. Tapping such an entry reopens it in the
+   offline reader. A small title/author record (key "openedMeta") is kept only for books in the history list, and is cleared with
+   "Clear reading history".
+3. Dock: 70px -> 58px, sits 10px (was 12px) above the edge, icon 26 -> 22px, highlight pill 32 -> 26px. Page bottom padding
+   (--nav-height) 84px -> 72px so content gets the freed space.
+Files: css/dock-v121.css (new, linked last), js/app.js, js/utils/storage.js (rememberOpened, getOpenedMeta), js/features/download-manager.js (v1.21), index.html.

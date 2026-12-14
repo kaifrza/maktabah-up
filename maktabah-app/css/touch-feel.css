@@ -1,0 +1,45 @@
+/* v1.16 Step 3 - ripple (loaded last; js/features/touch-feel.js adds the element INSIDE the pressed control,
+   so it scrolls with it and takes the control's rounded shape and text colour).
+   Delete this file + its <link> + the initTouchFeel() call to undo. Only transform and opacity animate. */
+.kr-ripple {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+  color: inherit;
+  pointer-events: none;
+}
+.kr-ripple-dot {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: calc(var(--r) * 2);
+  height: calc(var(--r) * 2);
+  margin: calc(var(--r) * -1) 0 0 calc(var(--r) * -1);
+  border-radius: 50%;
+  background: currentColor;
+  opacity: calc(var(--state-pressed, .1) * 1.5);
+  transform: scale(.18);
+  transition: transform 420ms var(--ease-emphasized-decel, cubic-bezier(.05, .7, .1, 1)), opacity 300ms linear;
+  will-change: transform, opacity;
+}
+.kr-ripple.go .kr-ripple-dot { transform: scale(1); }
+.kr-ripple.out .kr-ripple-dot { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .kr-ripple { display: none; } }
+
+/* Book covers are artwork (dark or light), so the ripple there is a neutral grey that shows on both */
+.card-cover > .kr-ripple .kr-ripple-dot { background: #8b8e92; opacity: .38; }
+.card-cover > .kr-ripple.out .kr-ripple-dot { opacity: 0; }
+
+/* Dock: the ripple is the same pill as the active-tab highlight (icon area only), not the whole button */
+.nav-item > .kr-ripple {
+  inset: auto;
+  top: 3px;
+  left: 50%;
+  width: min(56px, calc(100% - 6px));
+  height: 26px;
+  transform: translateX(-50%);
+  border-radius: 13px;
+}
+@media (max-height: 520px) and (orientation: landscape) { .nav-item > .kr-ripple { top: 6px; } }

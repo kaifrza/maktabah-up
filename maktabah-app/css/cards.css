@@ -1,0 +1,64 @@
+/* Classes & Categories: parchment cards with ornament panel, mosque silhouette and count pill */
+.class-list { gap: 14px; }
+.class-row.cc {
+  --tone: #85562a; --ink: #4a2a12; --hue: 0deg; --cc-sat: 1;
+  container-type: inline-size;
+  display: block; position: relative; padding: 0; min-height: 0; width: 100%;
+  aspect-ratio: 580 / 331;
+  border: 0; border-radius: 6.9cqw; background: none; box-shadow: none; color: var(--ink); overflow: visible;
+  -webkit-tap-highlight-color: transparent;
+}
+.class-row.cc::before { display: none; }
+.class-row.cc:focus-visible { outline: 3px solid color-mix(in srgb, var(--tone) 60%, transparent); outline-offset: 3px; border-radius: 6.9cqw; }
+.class-row.cc.tc-0 { --tone: #1a6b4f; --ink: #0d4430; --hue: 108deg; --cc-sat: .66; }
+.class-row.cc.tc-1 { --tone: #1c6570; --ink: #0f4650; --hue: 140deg; --cc-sat: .62; }
+.class-row.cc.tc-2 { --tone: #2b4a78; --ink: #1a3358; --hue: 184deg; --cc-sat: .6; }
+.class-row.cc.tc-3 { --tone: #62335f; --ink: #47224a; --hue: 256deg; --cc-sat: .56; }
+.class-row.cc.tc-4 { --tone: #85562a; --ink: #4a2a12; --hue: 0deg; --cc-sat: .9; }
+.class-row.cc.tc-5 { --tone: #466556; --ink: #2a4637; --hue: 100deg; --cc-sat: .42; }
+
+.cc-art {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: url("../assets/cards/card-bg.webp") center / 100% 100% no-repeat;
+  filter: hue-rotate(var(--hue)) saturate(var(--cc-sat));
+  box-shadow: 0 12px 20px -16px color-mix(in srgb, var(--tone) 55%, #000);
+  transition: transform .18s ease;
+}
+.class-row.cc:active .cc-art { transform: scale(.975); }
+@media (hover: hover) { .class-row.cc:hover .cc-art { transform: translateY(-2px); } }
+
+.cc-title, .cc-sub, .cc-pill { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; }
+.cc-title, .cc-sub {
+  left: 15%; width: 80%; padding-right: 31.8%; box-sizing: border-box; justify-content: flex-start;
+  direction: ltr; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch;
+}
+.cc-title::-webkit-scrollbar, .cc-sub::-webkit-scrollbar { display: none; }
+.cc-t { flex: none; margin-inline: auto; white-space: nowrap; unicode-bidi: isolate; }
+.cc-title { top: 6%; height: 38%; align-items: flex-end; color: var(--ink); }
+.cc-title .cc-t { font: 800 10.6cqw/1.3 "Playfair Display", "Noto Serif", "Droid Serif", Georgia, serif; letter-spacing: -.01em; }
+.cc-title .cc-t[lang="ur"] { font: 400 10.6cqw/1.55 "Amiri", "Noto Naskh Arabic", serif; letter-spacing: 0; }
+.cc-sub { top: 51%; height: 20%; color: color-mix(in srgb, var(--ink) 78%, transparent); }
+.cc-sub .cc-t { font: 600 7.4cqw/1.5 "Noto Serif", "Droid Serif", Georgia, serif; }
+.cc-sub .cc-t[lang="ur"] { font: 400 7.4cqw/1.7 "Amiri", "Noto Naskh Arabic", serif; }
+.cc-pill {
+  left: 20.5%; top: 74%; width: 35.5%; height: 16.5%; border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 14%, rgba(255, 255, 255, .35));
+  font: 700 6.9cqw/1 var(--font-ui, "Plus Jakarta Sans", sans-serif); color: var(--ink); white-space: nowrap;
+}
+.cc-pill[lang="ur"] { font: 400 6.9cqw/1.2 "Amiri", "Noto Naskh Arabic", serif; }
+.cc-pill-text { display: block; padding-top: .2cqw; }
+
+[data-theme="dark"] .cc-art { filter: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc, #888) 38%, transparent), 0 16px 24px -18px rgba(0, 0, 0, .9); }
+[data-theme="dark"] .tc-0 .cc-art { background-image: url("../assets/cards/card-dark-0.webp"); --acc: #3fae86; }
+[data-theme="dark"] .tc-1 .cc-art { background-image: url("../assets/cards/card-dark-1.webp"); --acc: #3fb0c0; }
+[data-theme="dark"] .tc-2 .cc-art { background-image: url("../assets/cards/card-dark-2.webp"); --acc: #5b8fd6; }
+[data-theme="dark"] .tc-3 .cc-art { background-image: url("../assets/cards/card-dark-3.webp"); --acc: #b076c4; }
+[data-theme="dark"] .tc-4 .cc-art { background-image: url("../assets/cards/card-dark-4.webp"); --acc: #d1a066; }
+[data-theme="dark"] .tc-5 .cc-art { background-image: url("../assets/cards/card-dark-5.webp"); --acc: #8fb89f; }
+[data-theme="dark"] .class-row.cc { color: #f3ece2; }
+[data-theme="dark"] .cc-title { color: color-mix(in srgb, var(--tone) 8%, #fff7ea); }
+[data-theme="dark"] .cc-sub { color: color-mix(in srgb, var(--tone) 12%, #fff7ea); }
+[data-theme="dark"] .cc-pill { background: color-mix(in srgb, var(--tone) 38%, rgba(0, 0, 0, .25)); color: #fff7ea; }
+
+@media (prefers-reduced-motion: reduce) { .cc-art { transition: none; } }

@@ -1,0 +1,4 @@
+v1.27
+- Multi window, Android 9/10: the notch was reported inside the navigation-bar inset, so the books stopped before it in landscape.
+  Only a real bar (bigger than the notch) now shrinks the book area; books draw under the notch.
+- Normal reader: scroll handle (and its touch zone) now stays clear of the notch on the side it sits (--sar / --sal + native hit test).

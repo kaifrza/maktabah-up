@@ -1,0 +1,32 @@
+v1.16 / Step 2 - Material 3 design tokens (colours, tonal surfaces, softer shadows)
+
+NEW PALETTE (seed = brand green #176b4d, generated with material-color-utilities)
+  css/variables.css rewritten. Full --md-* role set (primary, containers, surface + 5 tonal containers, outline, error, inverse ...),
+  M3 shape scale, motion curves/durations and state-layer opacities (used by ripple/sheets in Steps 3-5).
+  Primary keeps the exact brand greens: light #176b4d, dark #55b88b.
+  Old names (--bg, --surface, --surface-2/3, --text, --muted, --border, --accent ...) are kept and now point at the M3 roles,
+  so every existing screen picks up the palette with no per-screen edits.
+
+VISIBLE CHANGES
+  - Light mode: background is a soft green-tinted surface (#f5fbf5); cards/rows are one tonal step darker (#eff5ef) instead of pure white.
+  - Dark mode: nearly the same as before (#0f1511 / #171d1a / #1b211d ...).
+  - Borders are softer (55% outline-variant); shadows reduced to a faint lift. Elevation now comes from tone.
+  - color-scheme: light/dark set, so native form controls and scrollbars follow the theme.
+  - Text contrast checked (WCAG AA): body 14-16:1, muted 7.6-10.9:1, accent 5.3-7.6:1.
+
+KEPT IN SYNC (background colour moved #f7f7f5 -> #f5fbf5 light, #101512 -> #0f1511 dark)
+  index.html theme-color metas, manifest.webmanifest, js/features/theme.js (BAR_COLORS + meta),
+  MainActivity.java (BG_LIGHT/BG_DARK, pull-to-refresh bubble), KRDownloaderPlugin.java default bar colour,
+  assets/splash/setup_splash.py (native splash colours), css/splash.css gradient.
+
+ANDROID MIRROR
+  native/android/res/values/kr_colors.xml and values-night/kr_colors.xml: same hex values as --md-* (names kr_md_*).
+  Copied into the APK res/ by the existing CI step. Nothing references them yet; Step 7 (native screens) will.
+
+NOT TOUCHED (later steps): reader/native screens' own palettes (MuReaderActivity, MuMultiActivity, MuBookPicker), widget colours,
+  bottom dock glass tokens (navigation.css), reader.css --lr-* palette.
+
+REVERT ONE-LINER (if you prefer white cards in light mode): in css/variables.css set
+  --surface: var(--md-surface-container-lowest);
+
+BUILD FIX (step2b): kr_colors.xml comment contained a double hyphen, which is illegal inside an XML comment and broke :app:mergeReleaseResources. Comment reworded; all res XML re-validated.

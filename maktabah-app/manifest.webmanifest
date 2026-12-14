@@ -1,0 +1,55 @@
+{
+  "name": "Maktabah",
+  "short_name": "Maktabah",
+  "description": "A Digital Home for Urdu & Islamic Books",
+  "lang": "ur",
+  "dir": "rtl",
+  "start_url": "./index.html#home",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5faff",
+  "theme_color": "#f5faff",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./index.html",
+  "categories": [
+    "books",
+    "education",
+    "reference"
+  ],
+  "shortcuts": [
+    {
+      "name": "Classes / جماعتیں",
+      "url": "./index.html#classes"
+    },
+    {
+      "name": "Library / لائبریری",
+      "url": "./index.html#downloads"
+    }
+  ]
+}

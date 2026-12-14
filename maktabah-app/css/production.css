@@ -1,0 +1,85 @@
+/* =====================================================================
+   Production polish layer (loads last).
+   1. Urdu-first typography   2. Boot skeleton   3. Readability floors
+   4. Touch / safe-area / orientation   5. Load-failure state   6. Print-safe
+   ===================================================================== */
+
+/* 1. Typography ------------------------------------------------------- */
+:root {
+  --font-urdu: "Amiri", "Noto Naskh Arabic", "Noto Naskh Arabic Variable", "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Droid Arabic Naskh", "Geeza Pro", "Segoe UI", Tahoma, serif;
+  --font-ui: "Plus Jakarta Sans", "Plus Jakarta Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-min: .75rem;            /* nothing the user must read goes below this */
+}
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Urdu first: Naskh shapes for Urdu, Plus Jakarta Sans takes over for Latin runs automatically */
+html[lang="ur"] body,
+html[dir="rtl"] body { font-family: var(--font-urdu), var(--font-ui); line-height: 1.75; font-feature-settings: "kern", "liga", "calt"; }
+html[lang="en"] body { font-family: var(--font-ui); line-height: 1.55; }
+html[lang="ur"] button, html[lang="ur"] input, html[lang="ur"] select, html[lang="ur"] textarea { font-family: inherit; }
+/* Naskh sits a little small next to Latin at the same size; lift it slightly */
+html[lang="ur"] body { font-size: 1.0625rem; }
+h1, h2, h3, .section-title { text-wrap: balance; }
+p { text-wrap: pretty; }
+.book-title, .lead-title, .welcome-title { line-height: 1.6; }
+/* Numerals: keep digits tabular in stats so counts do not jitter */
+.book-pages, .status, [class*="count"], small { font-variant-numeric: tabular-nums; }
+
+/* 3. Readability floors: tiny labels were .62-.7rem, hard to read in Naskh */
+.nav-label { font-size: max(var(--text-min), .7rem); }
+.book-meta, .book-author, .book-pages, .book-type, .status, .section-subtitle, .section-link,
+.network-status, .lead-kicker, .brand-context { font-size: max(var(--text-min), .78rem); }
+:where(.muted, small) { font-size: max(var(--text-min), .8rem); }
+
+/* 4. Touch, safe areas, text selection --------------------------------- */
+.page { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+a, button, [role="button"], [role="link"], .book-card { -webkit-touch-callout: none; }
+.book-card, .home-lead, .nav-item, .home-chip { -webkit-user-select: none; user-select: none; }
+.book-card { transition: transform .16s ease; }
+.book-card:active { transform: scale(.975); }
+.favorite-btn { min-width: 44px; min-height: 44px; }                    /* WCAG 2.5.5 target size */
+.favorite-btn::after { content: ""; position: absolute; inset: -6px; }  /* bigger hit area, same look */
+.icon-btn, .class-header-action, .detail-back { min-width: 44px; min-height: 44px; }
+@media (hover: hover) { .book-card:hover { transform: translateY(-2px); } .book-card:active { transform: scale(.975); } }
+::selection { background: color-mix(in srgb, var(--accent) 28%, transparent); }
+/* Keyboard users only: strong ring; pointer users never see it */
+:focus:not(:focus-visible) { outline: none; }
+
+/* Wide screens (tablet / desktop PWA): keep the dock from stretching */
+@media (min-width: 900px) { .bottom-nav { max-width: 520px; margin-inline: auto; } }
+
+/* 2. Boot skeleton ----------------------------------------------------- */
+.boot { width: min(100% - 28px, var(--content)); margin: 0 auto; padding: 18px 0; display: grid; gap: 16px; }
+.boot-bar { display: flex; align-items: center; gap: 12px; height: 56px; padding: 0 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); }
+.boot-dot { width: 38px; height: 38px; border-radius: 50%; background: var(--accent); opacity: .9; }
+.boot-line { flex: 0 1 140px; height: 12px; border-radius: 8px; }
+.boot-search { height: 50px; border-radius: 26px; }
+.boot-hero { height: 190px; border-radius: 24px; }
+.boot-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; }
+.boot-row span { aspect-ratio: 3 / 4; border-radius: 16px; }
+.boot-line, .boot-search, .boot-hero, .boot-row span {
+  background: linear-gradient(100deg, var(--surface-2) 30%, var(--surface-3) 50%, var(--surface-2) 70%) 0 0 / 220% 100%;
+  animation: boot-shimmer 1.3s ease-in-out infinite;
+}
+@keyframes boot-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+@media (prefers-reduced-motion: reduce) { .boot-line, .boot-search, .boot-hero, .boot-row span { animation: none; } }
+
+/* 5. Load-failure state ------------------------------------------------ */
+.load-error { min-height: 70dvh; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 24px; text-align: center; }
+.load-error .le-ico { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 18px; font-size: 1.6rem; color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, var(--surface)); }
+.load-error h1 { margin: 6px 0 0; font-size: 1.15rem; line-height: 1.6; }
+.load-error p { margin: 0; max-width: 32ch; color: var(--muted); line-height: 1.8; font-size: .9rem; }
+.load-error .le-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 10px; }
+.load-error button { min-height: 46px; padding: 0 22px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 700; }
+.load-error button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+.load-error details { margin-top: 8px; color: var(--muted); font-size: .75rem; direction: ltr; max-width: 90vw; }
+
+/* 6. Dark mode: icons that were pure black/white strokes should not glare */
+[data-theme="dark"] .book-card .cover { box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+[data-theme="dark"] .skeleton, [data-theme="dark"] .boot-dot { filter: brightness(.9); }
+@media print { .bottom-nav, .topbar, .kr-toast-region { display: none !important; } }
+
+/* Book detail action buttons: icon + label were touching (the heart hugged the text) */
+.book-detail-page .detail-buttons #read, .book-detail-page .detail-buttons #download, .book-detail-page .detail-buttons #fav {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+}
+.book-detail-page .detail-buttons #fav .heart { width: 20px; height: 20px; margin: 0; }

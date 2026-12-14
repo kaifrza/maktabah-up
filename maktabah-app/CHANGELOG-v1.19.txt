@@ -1,0 +1,16 @@
+v1.19: app shell clean-up (audit items A1-A7). Only the shell changed; screen content is untouched.
+A1  Header is slimmer: 62px -> 52px, hairline border, one soft shadow (was 5 layers). Still floating glass, still hides while
+    scrolling down. Icon buttons are flat inside the pill. The dock uses the same surface.
+A2  Header shows the screen name (Home: greeting; tabs: Class / Category / Library / More) instead of the logo + app name.
+A3  One bar everywhere: Catalogue, Class, Category, Favorites, Downloads, More sub-screens and the Book page now use the same
+    floating pill as the tab screens (back button + title). Book page stays transparent over the cover and becomes the pill once
+    scrolled. List screens and Downloads/More sub-screens also slide away while scrolling down. Search keeps its own pill field,
+    only the divider line is gone. "More" no longer repeats its title under the header (kept for screen readers).
+A4  Sync strip is one 40px line with a short message and a small "Retry" button; when the sync succeeds it folds away.
+    New short strings: syncLoading / syncFailed / syncStale / syncRetry (Urdu + English).
+A5  A soft fade sits under the dock (html.has-dock::after) and tab pages get dock-height bottom padding, so cards no longer end in a hard cut.
+A6  Dock labels 11.2/11.8px -> 12.5/13px (600, active 700); book-cover author text min 12px; Continue-reading kicker 12.5px.
+A7  Version label now reads v1.19 (BUILD_TAG in js/features/download-manager.js feeds both More and About).
+Files: css/shell-v119.css (new, linked last in index.html), js/app.js (shell, sync banner), js/components/bottom-nav.js,
+js/features/header-behavior.js, js/features/download-manager.js, index.html.
+Not touched: reader / native Java, class + category card template, Home layout, colours, data.

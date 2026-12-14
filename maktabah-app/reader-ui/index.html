@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Reader</title>
+<!-- Offline fonts bundled by the APK build (ci/build-apk.yml). When they are missing, Amiri + the system font are used. -->
+<link rel="stylesheet" href="../vendor/fonts/plus-jakarta-sans/index.css">
+<link rel="stylesheet" href="../vendor/fonts/noto-naskh-arabic/index.css">
+<link rel="stylesheet" href="./reader-ui.css">
+</head>
+<body>
+<div id="app" data-th="0">
+  <div id="hs" aria-hidden="true"><div class="slide"><div class="rail"></div><div class="zone"><div class="bub"><span class="bp">1</span><small class="bt"> / 1</small></div><div class="thumb"></div></div></div></div>
+
+  <div id="hdrWrap" data-on="0" data-mode="read">
+    <header id="hdr" class="bar glass"></header>
+    <header id="sbar" class="bar glass"></header>
+  </div>
+
+  <div id="trayWrap" data-on="0" data-side="0"><nav id="tray" class="glass"><div id="trayScroll"></div></nav></div>
+
+  <div id="cardScrim" hidden></div>
+  <div id="card" class="glass" hidden></div>
+
+  <div id="pop"></div>
+  <div id="snack"></div>
+  <div id="spin"></div>
+  <div id="ovl" hidden></div>
+  <div id="picker" hidden></div>
+</div>
+<script src="./strings.js"></script>
+<script src="./core.js"></script>
+<script src="./card.js"></script>
+<script src="./sheets.js"></script>
+<script src="./menus.js"></script>
+<script>R.send({ a: 'ready' });</script>
+</body>
+</html>

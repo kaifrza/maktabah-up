@@ -1,0 +1,9 @@
+v1.20: Home screen (audit items B1, B2, B3, B5). Chips row (B4) left as it was. Everything else unchanged from v1.19.
+B1  "Continue reading" card is about half the height (~230px -> ~123px): one calm tonal row with cover, kicker, title,
+    author, a thin progress bar with "page 84 of 340 · 25%", and a round resume button. No more big saturated blue block.
+B2  Small covers (hero + "Recently opened" rows) show a book mark instead of 9px title text that nobody could read.
+    Real cover images are not affected. Row covers 46px -> 48px.
+B3  "Recently added" no longer repeats the books already shown above (hero + the 4 recently opened rows).
+    If nothing is left, that section is simply not shown.
+B5  On the Home shelf the progress line now sits inside the cover (bottom edge) instead of floating under it.
+Files: css/home-v120.css (new, linked last in index.html), js/app.js (leadCard, renderHome), js/features/download-manager.js (BUILD_TAG v1.20), index.html.

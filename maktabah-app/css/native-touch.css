@@ -1,0 +1,63 @@
+/* v1.16 Step 1 - touch targets (loaded last, CSS only; delete this file + its <link> to undo).
+   Rule: every tappable thing is >= 48 x 48 px.
+   - Real buttons / icon buttons / list actions: the box itself becomes 48px.
+   - Chips and small pills: the look stays the same, an invisible ::after widens the tap area to 48px (Material "touch target").
+   ":root:root" lifts specificity above the older per-screen rules (.library-page .lb-chip etc.) without !important.
+   Only touch screens are affected; desktop preview is unchanged. The reader toolbars (.lr-*, .reader-shell) are left for a later step. */
+
+@media (pointer: coarse) {
+
+  /* ---------- A. Square icon buttons -> 48 x 48 ---------- */
+  :root:root .icon-btn,
+  :root:root .detail-back,
+  :root:root .class-header-action,
+  :root:root .search-pill-clear,
+  :root:root .class-search-clear,
+  :root:root .download-status-cancel,
+  :root:root .download-status-pause,
+  :root:root .download-status-dismiss,
+  :root:root .dl-btn,
+  :root:root .lb-viewbtn {
+    width: 48px; height: 48px; min-width: 48px; min-height: 48px; flex-basis: 48px;
+  }
+  /* long-landscape topbar rule in navigation.css shrinks icon buttons to 38px: keep 48 */
+  :root:root .topbar .icon-btn { width: 48px; height: 48px; flex-basis: 48px; }
+
+  /* ---------- B. Buttons / rows that can simply grow to 48 ---------- */
+  :root:root .btn,
+  :root:root .cta-btn,
+  :root:root .mo-seg-btn,
+  :root:root .mo-danger,
+  :root:root .mo-ghost,
+  :root:root .mo-scanbtn,
+  :root:root .mo-haptic-test,
+  :root:root .lb-more-btn,
+  :root:root .reader-more-menu button,
+  :root:root .download-status-retry,
+  :root:root .kr-toast-act,
+  :root:root .sync-retry,
+  :root:root .dl-more,
+  :root:root .sr-link,
+  :root:root .sr-chip,
+  :root:root .section-link,
+  :root:root .home-page .section-link,
+  :root:root .book-detail-page .detail-report .btn,
+  :root:root .data-actions .btn,
+  :root:root .load-error button,
+  :root:root .context-back {
+    min-height: 48px;
+  }
+  :root:root .cta-btn,
+  :root:root .mo-seg-btn,
+  :root:root .mo-danger,
+  :root:root .lb-more-btn { height: 48px; }
+
+  /* ---------- C. Chips / pills: same look, 48px tap area ---------- */
+  .home-chip, .lb-chip, .fv-chip, .ia-chip, .sr-tab, .dl-pill, .lb-sortbtn, .setting-chip { position: relative; }
+  .home-chip::after, .lb-chip::after, .fv-chip::after, .ia-chip::after,
+  .sr-tab::after, .dl-pill::after, .lb-sortbtn::after, .setting-chip::after {
+    content: ""; position: absolute; inset-inline: 0; top: 50%; height: 48px; transform: translateY(-50%);
+  }
+
+  /* ---------- D. Cards' small overlay buttons already have invisible slop (favorite 48, Library ⋮ 48 via library.css) ---------- */
+}

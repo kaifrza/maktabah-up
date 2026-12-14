@@ -1,0 +1,20 @@
+v1.15 - Haptics fixed + Vibration setting + Home polish
+
+1. HAPTICS FIX (v1.14 did nothing on some phones)
+   - Cause 1: the APK had no VIBRATE permission. ci/optimize-web.py now adds it to the manifest automatically
+     (the yaml in ci/ also adds it; either is enough, so the repo yaml does not have to be replaced).
+   - Cause 2: v1.14 used view haptic feedback, which many phones ignore (depends on the "touch feedback" setting / OEM config).
+     KRDownloader.haptic() now drives the vibration motor directly (VibrationEffect), and only falls back to view feedback.
+   - The plugin answers {via, permission, motor, sdk}.
+
+2. MORE > VIBRATION (new)
+   - On/off switch (default on), saved on the phone. Off = no vibration anywhere in the app.
+   - "Test vibration" button: buzzes and tells you what happened (motor ran / permission missing / no motor).
+
+3. HOME
+   - Continue-reading card: percent shown next to the page label; it now uses the same percent as the thin line on book cards.
+   - Favorites: book count under the title; before you have any favorites a hint card shows where they will appear.
+   - Book cards on the shelves cascade in when you arrive at Home (off in Lite mode / reduced motion).
+
+Files: native/android/KRDownloaderPlugin.java, ci/optimize-web.py, ci/build-apk.yml, js/utils/haptics.js, js/app.js,
+       css/native-feel.css, css/home.css, js/features/download-manager.js (BUILD_TAG)

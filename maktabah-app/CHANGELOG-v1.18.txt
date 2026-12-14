@@ -1,0 +1,6 @@
+v1.18: floating header + Home without "Your favorites"
+- Header is a floating frosted-glass pill, same surface as the bottom dock (css/home-b.css, bottom section). Applies on every
+  screen that uses the normal header; it still hides while scrolling down and returns on scroll up.
+- Home: the "Your favorites" shelf and its empty-state hint are removed. Favorites stay one tap away on the header heart button.
+- Home: the Favorites chip is removed too (it duplicated the header button); Downloads and Classes chips share the row.
+Files: js/app.js (renderHome), css/home-b.css.

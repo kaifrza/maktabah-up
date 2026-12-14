@@ -1,0 +1,194 @@
+Maktabah v1.3 — Step 1 (Security) + Step 2 (Data)
+
+== Step 3: Native security + Performance ==
+Native (KRDownloaderPlugin.java)
+- start(): only https links are downloaded (no credentials in the URL); the file name is sanitised natively
+  (no folders, no hidden/".." names, no control characters, always ends in .pdf).
+- Files opened by path (openFile, thumbnail, openMuReader) must be real PDFs: regular file, ".pdf" name and "%PDF-" header.
+  file:// "Open with" links are checked the same way; content:// is unchanged.
+Web performance (measured with a 4x slower CPU)
+- ci/optimize-web.py: bundles + minifies at build time (GitHub Actions). Source files stay readable in the zip.
+  Requests 71 -> 15, JS+CSS 562 KB -> 391 KB, cold first paint ~900-1800 ms -> ~580 ms. Falls back to the unbundled files on any error.
+- Scroll position is saved at most every 200 ms (was every frame; Safari throws after ~100 history writes / 30 s).
+- index.html: removed the two blocking jsDelivr backup stylesheets and the unused Noto Nastaliq download
+  (the Naskh fallback in fonts.js still loads from jsDelivr when needed). css/variables.css: removed a duplicated block.
+Build (ci/build-apk.yml)
+- New step "Optimize web assets" (continue-on-error, so a failure ships the unbundled app).
+- New step "Production hardening": the APK is built NOT debuggable (no chrome://inspect). For a debuggable build run the
+  workflow manually and tick "debuggable".
+- ci/ and .github/ are removed from www before packaging.
+
+== Step 2: Data ==
+- Catalogue cache moved from localStorage to IndexedDB (js/data/idb.js). No more large synchronous JSON.stringify/parse,
+  no 5 MB cap. An old localStorage cache is read once, moved, and its key removed. If IndexedDB is unavailable the old
+  localStorage behaviour is used.
+- Reader highlights/ink moved to IndexedDB, one record per book (they were all one growing localStorage value).
+  Legacy highlights are migrated automatically; the old key is removed only after every book was stored.
+- Backup & restore (More > Data & storage): favourites, history, progress, bookmarks, reading positions, highlights.
+  Restore MERGES (never deletes), rejects wrong/newer/oversized files, and can be repeated safely.
+  Saving uses the share sheet or a file download; inside the Android app the backup text is copied instead.
+- Storage full: a failed write now shows a toast (once per 30 s) instead of failing silently.
+- Progress list capped at 300 books (newest kept).
+- Class statistics query now reads the Supabase API page by page, so counts stay correct past 1000 mappings.
+- One shared catalogue load at start-up (no duplicate loads while IndexedDB is being read).
+
+== Step 1: Security ==
+
+- Content-Security-Policy + referrer policy added (index.html). Inline scripts moved to js/theme-boot.js and js/sw-cleanup.js so scripts need no 'unsafe-inline'.
+- Reader iframe is sandboxed (scripts, same-origin, popups, forms, presentation only) with referrerpolicy=no-referrer.
+- External / PDF / download URLs: https only (http is upgraded), absolute only, no credentials in URL.
+  Fixed: a book with no pdfUrl used to pass validExternalUrl(), because new URL(undefined, base) resolves to a page on the app's own origin.
+- Cover URLs are checked (http/https, relative, blob, data:image) before they reach <img>.
+- Numeric data attributes in the library list are coerced to numbers.
+- localStorage favourites/history are type-checked when read.
+- Supabase client is anonymous-only: no session persistence, no token refresh, no URL session detection.
+- Removed unpkg.com from the Urdu font fallback list (now jsDelivr + bundled copy only).
+
+== Build ==
+- ci/build-apk.yml: your GitHub Actions workflow, included unchanged so it travels with every zip. The workflow only reads www/ (the app); this file is not used from inside the zip, it lives at .github/workflows/ in the repo.
+
+STEP 4 - UI / UX / Accessibility
+- Contrast fixed to WCAG AA (muted text, buttons, dark-mode CTA, favourite state); --on-accent token.
+- Theme buttons no longer inherit global dark variables (data-theme-choice).
+- Touch targets >= 44px (chips, view toggle); visible keyboard focus rings in reader.
+- Dialogs trap focus, close on Esc, return focus to opener (js/utils/focus-trap.js).
+- Empty class/category screens now offer an "All books" button.
+- UI font Inter -> Plus Jakarta Sans (index.html, CSS, ci/build-apk.yml offline bundle).
+
+STEP 5 - Reliability and release
+- Runtime errors after boot show a calm toast (rate-limited, ignores aborts/offline) instead of failing silently.
+- Android Back closes info sheets through their own close path (focus restored, no leaked key listeners).
+- About sheet now states privacy (no login, no tracking, data stays on phone) and shows the build tag.
+- Backend audit (read-only): only open items are Auth leaked-password toggle (dashboard) and overlapping SELECT policies on book_classes. Nothing applied.
+
+STEP 6 - Release build, new app id, download overlay
+- App id com.kr.urdulibrary -> com.maktabah.kaif (Java packages, Capacitor config, workflow paths). It installs as a NEW app; old app data does not carry over (use Backup in the old app, Restore in the new one).
+- Workflow builds a signed RELEASE apk by default (assembleRelease, not debuggable); run manually with "debuggable" ticked for a debug apk.
+- Same repo keystore signs both debug and release; a file literally named "keystore" is also detected.
+- Download overlay: sits above the bottom dock (no overlap), glass card with state colours/icons, smooth enter/leave, accent progress bar, 44px cancel/retry targets, debug diagnostics removed from the UI.
+
+STEP 7 - Backup file, resumable downloads, cards
+- Backup now saves a real .json file into the Downloads folder (native saveTextFile); share/download/copy remain as fallbacks. Restore already accepts a file.
+- New native download engine (KRDownloadEngine.java): HTTP Range resume, Pause / Resume / Cancel, partial file kept; connection loss auto-pauses and resumes when back online; paused downloads come back after an app restart; finished PDF is verified then published to Downloads. Old DownloadManager ids still work; start({system:true}) uses the old path.
+- Download card: pause/resume + cancel buttons, Retry shown in the same card after cancel/failure (fixed: retry state was set too late), dismiss button, cancelled/failed cards stay 60s.
+- Progress line now crosses the full width in RTL (indeterminate bar was running off-screen in Urdu).
+- Classes/Categories cards redesigned: soft tinted tile with outline glyph (no solid fills), quiet count with dot, arrow chip, empty cards no longer greyed out.
+
+STEP 8 - Parchment cards for Classes / Categories
+- Cards use the supplied design (assets/cards/card-bg.webp: ornament panel, mosque silhouette, gold divider), two per row, tinted per tone.
+- App English: English title + Urdu subtitle; app Urdu: Urdu (Nastaliq) title + English subtitle. Count: "27 Books" / "۲۷ کتب".
+- Titles shrink to fit; dark theme uses a darkened parchment.
+- Workflow also bundles Noto Nastaliq Urdu offline (falls back to Naskh if the package is missing).
+
+STEP 9 - Card text, dark cards, fonts
+- All card text uses one fixed size (the old largest); auto-shrinking removed.
+- Long names spread across the card; if still longer they scroll sideways (read-only, tap still opens).
+- Dark mode: 6 dedicated card arts (assets/cards/card-dark-0..5.webp), one per colour, with a thin tone rim.
+- Offline fonts in the app: Amiri (Urdu UI + card Urdu text), Noto Nastaliq Urdu (bundled; used for reader sticky notes).
+- Reader sticky notes: Urdu text now uses Noto Nastaliq Urdu from Android assets (CI copies it to assets/fonts).
+- CI: removed the npm Nastaliq step; fonts now ship inside the zip.
+
+STEP 10 - Multi window (split-screen reading) + home-screen widget
+- New native screen: read up to 4 books at once. 2 books stack or sit side by side; 3 = one big + two; 4 = grid.
+- Draggable dividers, tab strip (tap to focus; while a book is maximised the strip works as tabs), per-book menu
+  (maximise, move earlier/later, close), long-press selection with Copy, per-book page counter, password PDFs.
+- Book picker inside the screen (search, multi-select, continues from the last read page of each book).
+- Session is saved and restored; pages read flow back into the normal reading progress.
+- Android home-screen widget: "New window" and "Resume (n)" buttons with the names of the saved books (light/dark).
+- Library tab: Multi window strip (New window / Resume).
+- CI: copies res/ (widget layout, colours, info), registers MuMultiActivity (own task, singleTask) and the widget receiver.
+
+STEP 11 - Multi window polish
+- Book picker redone: equal card rows with tick circles, handle, count chip, pill buttons that respect the gesture bar.
+- Tab strip removed; one "open books" button in the top bar opens a list with full names and pages (gives the space back to the books).
+- Per-book menu: new "Book info" sheet (full name, page, file, folder, size; text is selectable).
+- Urdu app language: whole multi-window UI is right-to-left (bars, picker, menus, side-by-side order, back arrow).
+
+STEP 12 - Build safety + Amiri in native screens
+- Build fallback is now staged: if the full build fails, it retries without Multi window first (MuPDF reader is kept);
+  only if that fails too is the MuPDF reader dropped. Compiler errors are printed in the run summary.
+- Amiri (bundled in the APK assets) is used for Urdu text in the multi-window screen and the native reader; sticky notes keep Noto Nastaliq.
+
+STEP 13 - MuPDF download fix
+- The failed build was a network error (maven.ghostscript.com HEAD/GET failed), not a code error.
+- The MuPDF AAR is now downloaded with retries into android/app/libs and used as a local file; Gradle also gets longer timeouts and retries.
+- Network failures during Gradle are retried up to 3 times.
+- The pdf.js-reader fallback is gone: if the native MuPDF reader cannot be built, the workflow FAILS instead of making a 4 MB APK.
+- New "Verify the native reader" step rejects any APK without the MuPDF library and reader class.
+
+STEP 14 - MuPDF no longer depends on its server at build time
+- maven.ghostscript.com was unreachable from the build runner for hours (the 44-minute failed run).
+- The workflow now uses vendor-libs/fitz-*.aar from the repo when present; otherwise it downloads once (3 short tries),
+  saves the file into the repo (vendor-libs/) and uses it from then on. No online Gradle dependency for MuPDF any more.
+- If the server is down and no copy exists the run stops in about 5 minutes with a clear message (before: 44 minutes).
+
+STEP 16 - Multi window small fixes
+- Numbers / ticks / count chip are exactly centred in their circles.
+- Open and Cancel buttons are the same size.
+- Narrow panes (3-4 books) hide the extra close button so the book name stays visible (Close is in the 3-dot menu).
+
+STEP 17 - Multi window: no more blinking + press-and-slide book switcher
+- Blinking cause: with 2-4 readers the page cache of each reader was smaller than the pages on screen (worse in landscape and on phones
+  with less memory), so a page was thrown out right after it was drawn, went white, re-rendered, and pushed the next one out. The cache
+  is now never smaller than the visible pages (+1 spare).
+- Resizing a pane (rotation, divider drag, layout switch) keeps the old pages as a preview until the sharp ones are ready (was: all white).
+- Low-memory callbacks no longer wipe pages that are being read.
+- Books button: put the finger on it and the list opens at once; slide down to a book and lift to switch. A quick tap still opens the list.
+- The books list panel is a little smaller (narrower, tighter rows, smaller text).
+
+STEP 18 - Multi window: list gap + touch feedback
+- Books list: rows no longer touch each other (6dp gap, a little more padding); press-and-slide still picks the right row in the gaps.
+- Every header button (back, layout, books, add) and the book-bar buttons (3-dot, close) now react to touch: ripple in the button's colour plus a small press-in scale. Books list rows ripple too.
+
+STEP 19 - New scroll handle + tray in the multi window
+- New scroll handle (MuScrollHandle) in the single reader and in every multi-window book: slim pill on the edge that grows into a grip when touched, floating "page / total" bubble, highlight ticks on the rail, haptic tick per page, tap = go to page. Sits on the edge opposite to the tray.
+- Multi window has the reader's tray: tools (read / marker / pen / eraser), note, undo / redo, bookmark, page, paper, look. Opened from a new tray button in the header; position (bottom / left / right) is the same Look setting as the single reader and the tray takes the whole edge, the books get the rest.
+- All open books are managed as one: a tool or colour picked in the tray applies to every book; paper / brightness / screen-on apply to all (and are remembered); the bookmark button marks the current page of every book (or clears them all when all are already marked); undo / redo act on the book drawn on last; Note and Page act on the book in focus.
+- Bookmarks, drawings and notes made in the multi window are saved and show up in the normal reader (and the other way round); the paper / brightness chosen there are kept for the web layer too.
+
+STEP 20 - Multi window fixes
+- Tray button icon is the same size as the other header icons.
+- Back arrow (and the phone's back) closes the multi window and returns to the Library screen instead of leaving the app.
+- Sticky note editor: the text is kept as you type, the button is "Save" (was "Close"), the keyboard opens at once and the buttons stay visible above it.
+- Scroll handles show only while a book is scrolling; opening the tray, resizing panes or switching layout no longer shows them.
+- Bookmarks, drawings and notes made in the multi window are saved per book and handed to the normal reader before it opens (and the other way round, also when the multi window is still open in the background).
+
+STEP 21 — Multi window: sticky notes now work exactly like the normal reader
+- Tap a sticker with a note: the note card opens beside it (top/bottom/right/left, wherever it fits), with a ⋮ menu (Edit / Delete).
+- Sticker editor is the same as the reader's: note text (Urdu note font), 6 paper colours, opacity, size, Delete and Done; keyboard opens for a new/empty note.
+- Delete shows an Undo message. Card hides on scroll, tap or drag.
+- New sticker shows the same hint; limit message when the book has too many marks.
+- Notes are saved per book through the existing per-book sync.
+
+STEP 22 - Notes are kept + one press feedback everywhere
+- Bug: sticky notes vanished after the book was closed and reopened (reader and multi window). The web-side saver treated a sticky note as a "box" and
+  threw it away on the next open. It now keeps sticky notes with their size, custom colour and the freehand-eraser cuts of drawings.
+- Notes already damaged by the old saver (position + text were kept) are restored automatically the first time the book opens.
+- New MuFx: one ripple + press-in scale used by the multi window header, the reader header buttons (back, tray, search, bookmark, contents, search bar)
+  and every tray button (tools, note, undo, redo, page, paper, look, bookmark). Same timing and colours in both readers.
+
+v1.4 - Safer notes
+- Closing the reader now keeps a final safety copy of bookmarks / highlights / notes on the phone until the web layer confirms it saved them
+  (new dropInkBackup). If the app is killed right then, the notes come back the next time the book opens.
+- Notes made in the normal reader for a book that is not in the multi-window list (for example a PDF opened from a file) are now copied to the
+  multi window too.
+- Checked the places where book / file names go into the page (cards, library, dialogs, backup restore): all escaped, nothing to change.
+
+v1.5 - Reading position
+- Bug: a book left with Home / Recents (not with Back) opened again on the page it was first read to, not the page it was left on, because the position
+  only reached the web layer when the reader closed. The reader now saves the page every time it pauses (MuPos) and the web layer collects it on start,
+  on focus and before the next book opens.
+- Reading positions are now kept in least-recently-read order (a book you keep reading is no longer the first one dropped when 400 are stored).
+
+v1.6 - Downloaded state + cleaner Home / Classes
+- Book page (and the online reader's menu): a book already saved by this app shows "Downloaded" with a tick instead of Download; it also switches by itself when a download finishes while the page is open.
+- Home: the four quick tabs under the search (Classes, Categories, Favorites, Recent) are removed.
+- Classes: the All / Matn / Commentary tabs no longer have icons.
+
+v1.7 - Downloads screen
+- New Downloads screen (Library tab -> "Downloads" card at the top, or tap the floating download card): tabs All / Active / Done / Failed with counts.
+  Active: progress, speed, time left, Pause / Resume / Cancel. Failed or cancelled: reason, Retry, Remove (also "Clear all").
+  Done: every book ever downloaded (kept until you delete it), Read, Delete, search, "Show more"; missing files are marked with "Download again".
+- Failed and cancelled downloads are now remembered across app restarts, and Retry works after a restart.
+- The record of finished downloads is no longer cut at 500 books (now 5000).
+- The floating download cards are hidden while the Downloads screen is open.

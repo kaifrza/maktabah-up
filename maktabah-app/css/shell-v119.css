@@ -1,0 +1,238 @@
+/* v1.19 - App shell clean-up (audit items A1-A7). Loaded LAST on purpose: it restates the shell surfaces once,
+   so the older header / dock / banner layers (navigation, nav-fix, clean, home-b, offline-fix ...) no longer decide the look.
+
+   A1  slim floating header (52px, one hairline border, one soft shadow)
+   A2  header shows the screen name, not the app logo + name
+   A3  every screen's top bar is the same floating pill (tab screens, lists, search, book page, Downloads, More sub-screens)
+   A4  one-line sync strip that folds away when the sync succeeds
+   A5  fade under the dock + enough bottom padding
+   A6  readable type: nothing in the shell below 12px
+   A7  version label (js/features/download-manager.js BUILD_TAG) */
+
+:root {
+  --hdr-h: 52px;
+  --top-offset: calc(8px + var(--sat));
+  --shell-bg: color-mix(in srgb, var(--surface) 84%, transparent);
+  --shell-border: color-mix(in srgb, var(--text) 8%, transparent);
+  --shell-shadow: 0 6px 18px -10px rgba(18, 33, 45, .30);
+  --shell-blur: blur(16px) saturate(1.4);
+}
+[data-theme="dark"] {
+  --shell-bg: color-mix(in srgb, var(--surface) 80%, transparent);
+  --shell-border: rgba(255, 255, 255, .09);
+  --shell-shadow: 0 8px 22px -10px rgba(0, 0, 0, .65);
+}
+
+/* ---------- One glass surface for every bar (header, list/detail bars, dock) ---------- */
+.topbar:not(.topbar-reader),
+:root .fav-top,
+:root .detail-top.dl-top,
+:root .detail-top.is-scrolled,
+.bottom-nav {
+  background: var(--shell-bg);
+  border: 1px solid var(--shell-border);
+  outline: 0;
+  box-shadow: var(--shell-shadow);
+  -webkit-backdrop-filter: var(--shell-blur);
+  backdrop-filter: var(--shell-blur);
+}
+.perf-lite .topbar:not(.topbar-reader),
+.perf-lite .fav-top,
+.perf-lite .detail-top.dl-top,
+.perf-lite .detail-top.is-scrolled,
+.perf-lite .bottom-nav {
+  background: var(--surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- A1 + A2: tab-screen header ---------- */
+.topbar:not(.topbar-reader) {
+  height: var(--hdr-h);
+  margin: var(--top-offset) auto 6px;
+  padding: 0 4px;
+  gap: 2px;
+  border-radius: calc(var(--hdr-h) / 2);
+}
+.topbar .hdr-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--text);
+}
+.topbar .topbar-actions { gap: 2px; }
+:root .topbar:not(.topbar-reader) .icon-btn {
+  width: 44px; height: 44px; flex-basis: 44px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text);
+}
+:root .topbar:not(.topbar-reader) .icon-btn:active { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.topbar .icon-btn i { font-size: 1.05rem; }
+.topbar #favoritesBtn i { color: var(--text); }
+
+/* ---------- A3: list screens (Catalogue, Class, Category, Favorites) ---------- */
+:root .fav-top {
+  position: sticky;
+  top: var(--top-offset);
+  z-index: 50;
+  width: var(--dock-w);
+  min-height: var(--hdr-h);
+  box-sizing: border-box;
+  margin: var(--top-offset) auto 8px;
+  padding: 4px 6px;
+  gap: 2px;
+  border-radius: calc(var(--hdr-h) / 2);
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
+  will-change: transform;
+}
+:root .fav-top .fav-title { font-size: 1.05rem; font-weight: 700; line-height: 1.5; padding-inline-start: 6px; }
+:root .fav-top .fv-sub { font-size: .78rem; padding-inline-start: 6px; }
+:root .fav-top .fv-heading { padding-inline-end: 8px; }
+
+/* ---------- A3: Downloads + More sub-screens (title always visible) ---------- */
+:root .detail-top.dl-top .detail-top-title {
+  text-align: start;
+  font-size: 1.05rem;
+  font-weight: 700;
+  padding-inline-start: 6px;
+}
+
+/* ---------- A3: book page: transparent over the cover, becomes the same pill once scrolled ---------- */
+:root .detail-top {
+  top: var(--top-offset);
+  width: var(--dock-w);
+  min-height: var(--hdr-h);
+  box-sizing: border-box;
+  margin: var(--top-offset) auto 0;
+  padding: 4px 6px;
+  gap: 2px;
+  border: 1px solid transparent;
+  border-radius: calc(var(--hdr-h) / 2);
+  transition: background-color .28s ease, border-color .28s ease, box-shadow .28s ease;
+}
+:root .detail-top.dl-top {
+  transition: transform .28s cubic-bezier(.2, .8, .2, 1), opacity .2s ease;
+  will-change: transform;
+}
+:root .detail-top:not(.is-scrolled):not(.dl-top) {
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* back button sits flat inside the pill; on the bare cover it keeps its own glass circle */
+:root:root .fav-top .icon-btn.detail-back,
+:root:root .detail-top.is-scrolled .icon-btn.detail-back,
+:root:root .detail-top.dl-top .icon-btn.detail-back {
+  width: 44px; height: 44px; min-width: 44px; min-height: 44px; flex-basis: 44px;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root:root .fav-top .icon-btn.detail-back:active,
+:root:root .detail-top.is-scrolled .icon-btn.detail-back:active,
+:root:root .detail-top.dl-top .icon-btn.detail-back:active { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* header slides away while reading down (js/features/header-behavior.js), same as the tab header */
+.fav-top.topbar--hidden,
+.detail-top.dl-top.topbar--hidden {
+  transform: translateY(calc(-100% - var(--top-offset) - 16px));
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- A3: search screen: no divider line; the search field is its own pill ---------- */
+:root .sr-top {
+  top: 0;
+  padding: calc(var(--top-offset)) max(14px, calc((100% - var(--dock-w)) / 2)) 8px;
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  border-bottom: 0;
+}
+
+/* ---------- A4: one-line sync strip ---------- */
+:root:root .sync-banner,
+:root:root .sync-banner[data-state="failed"],
+:root:root .sync-banner[data-state="stale"] {
+  box-sizing: border-box;
+  height: 40px;
+  min-height: 40px;
+  margin: 0 0 12px;
+  padding: 0 4px 0 12px;
+  gap: 8px;
+  flex-wrap: nowrap;
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  font-size: .84rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text);
+  background: color-mix(in srgb, var(--md-surface-container-high, var(--surface-2)) 92%, transparent);
+  animation: sb-in .22s cubic-bezier(.2, .8, .2, 1);
+}
+.sync-banner > i { font-size: 1rem; color: var(--accent); }
+.sync-banner[data-state="failed"] > i,
+.sync-banner[data-state="stale"] > i { color: #c46a12; }
+[data-theme="dark"] .sync-banner[data-state="failed"] > i,
+[data-theme="dark"] .sync-banner[data-state="stale"] > i { color: #f0b36a; }
+.sync-banner > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root:root:root .sync-banner .sync-retry {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 16px;
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+:root:root .sync-banner.is-leaving { animation: sb-out .22s ease forwards; pointer-events: none; }
+@keyframes sb-in  { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes sb-out { to { opacity: 0; height: 0; min-height: 0; margin-bottom: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  :root:root .sync-banner, :root:root .sync-banner.is-leaving { animation: none; }
+  :root .fav-top, :root .detail-top.dl-top { transition: none; }
+}
+
+/* ---------- A5: content no longer ends in a hard cut under the dock ---------- */
+:root.has-dock main.page { padding-bottom: calc(var(--nav-height) + 24px); }
+html.has-dock::after {
+  content: "";
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  height: calc(var(--nav-height) + 20px);
+  z-index: 48;                       /* under the dock (49) and under toasts / dialogs (50+) */
+  pointer-events: none;
+  background: linear-gradient(to top,
+    var(--bg) 0%,
+    color-mix(in srgb, var(--bg) 88%, transparent) 38%,
+    transparent 100%);
+}
+
+/* ---------- A6: readable type in the shell ---------- */
+.nav-label { font-size: .78rem; font-weight: 600; line-height: 1.5; }
+.nav-item[aria-current="page"] .nav-label { font-weight: 700; }
+html[lang="ur"] .nav-label { font-size: .82rem; line-height: 1.6; }
+@media (max-width: 340px) {
+  .nav-label { font-size: .74rem; }
+  html[lang="ur"] .nav-label { font-size: .78rem; }
+}
+.tc-author { font-size: clamp(.75rem, 3vw, .85rem); }
+.cover.is-mini .tc-title { font-size: .75rem; }
+.home-page .lead-kicker { font-size: .78rem; }
+.network-status { font-size: max(var(--text-min, 12px), .78rem); }
+
+/* More: the header already says "مزید", so its big title stays only for screen readers */
+.mo-wrap > .tab-head {
+  position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+}

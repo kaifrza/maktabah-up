@@ -1,0 +1,387 @@
+/* Base rules carried over from the old stylesheet */
+.book-card {
+  cursor: pointer;
+}
+
+/* Book card: cover first, then title, author and one quiet meta line */
+.book-grid {
+  row-gap: 26px;
+  column-gap: 14px;
+}
+.page:has(#catalogueBooks) .book-grid {
+  row-gap: 26px;
+}
+@media (max-width: 380px) {
+  .book-grid {
+    column-gap: 11px;
+  }
+}
+.book-card {
+  position: relative;
+  overflow: visible;
+  contain: layout style;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transition: none;
+  transform: none;
+}
+@media (hover: hover) { .book-card:hover {
+  transform: none;
+  box-shadow: none;
+  border: 0;
+} }
+
+.book-card:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 6px;
+  border-radius: 18px;
+}
+
+/* Cover */
+/* Cover: the one shared book-cover component (cards, detail, lead card, library thumbnails).
+   Variants only change the variables below plus their own size. */
+.cover {
+  --cover-r: 14px;
+  --cover-shadow: 0 1px 2px rgba(20, 35, 25, .10), 0 14px 24px -12px rgba(20, 35, 25, .42);
+  --cover-shadow-dark: 0 1px 2px rgba(0, 0, 0, .5), 0 16px 26px -12px rgba(0, 0, 0, .75);
+  --cover-spine: .13; --cover-spine-a: 2.4%; --cover-spine-b: 7%; --cover-sheen: .16; --cover-fade: .4s;
+  position: relative; aspect-ratio: 2 / 3; overflow: hidden; isolation: isolate;
+  border-radius: var(--cover-r); background: var(--surface-2); box-shadow: var(--cover-shadow);
+}
+[data-theme="dark"] .cover { box-shadow: var(--cover-shadow-dark); }
+/* hairline edge + soft sheen + faint spine crease, all above the artwork */
+.cover::after {
+  content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08);
+  background:
+    linear-gradient(to right, rgba(0, 0, 0, var(--cover-spine)), rgba(255, 255, 255, .10) var(--cover-spine-a), transparent var(--cover-spine-b)),
+    linear-gradient(140deg, rgba(255, 255, 255, var(--cover-sheen)), transparent 38%);
+}
+[dir="rtl"] .cover::after {
+  background:
+    linear-gradient(to left, rgba(0, 0, 0, var(--cover-spine)), rgba(255, 255, 255, .10) var(--cover-spine-a), transparent var(--cover-spine-b)),
+    linear-gradient(220deg, rgba(255, 255, 255, var(--cover-sheen)), transparent 38%);
+}
+[data-theme="dark"] .cover::after { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); }
+.cover img {
+  position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; object-position: center top;
+  background: transparent; opacity: 0; transition: opacity var(--cover-fade) ease;
+}
+.cover img.is-loaded { opacity: 1; }
+.cover .cover-spinner { z-index: 2; }
+/* small covers (lead card, library thumbnails) */
+.cover.is-mini { --cover-r: 12px; --cover-shadow: 0 2px 4px rgba(20, 35, 25, .12), 0 16px 24px -10px rgba(20, 35, 25, .5); --cover-shadow-dark: 0 2px 4px rgba(0, 0, 0, .5), 0 16px 24px -10px rgba(0, 0, 0, .8); --cover-spine: .14; --cover-spine-a: 3%; --cover-spine-b: 9%; }
+
+.card-cover { transition: transform .32s cubic-bezier(.2, .9, .3, 1.1), box-shadow .32s ease; }
+.book-card:active:not(:has(.favorite-btn:active)) .card-cover {
+  transform: scale(.972);
+  transition-duration: .1s;
+}
+@media (hover: hover) {
+  .book-card:hover .card-cover {
+    transform: translateY(-4px);
+    box-shadow: 0 2px 4px rgba(20, 35, 25, .10), 0 22px 30px -12px rgba(20, 35, 25, .5);
+  }
+  .book-card:active:not(:has(.favorite-btn:active)):hover .card-cover {
+    transform: scale(.972);
+  }
+  .book-card:has(.favorite-btn:hover) .card-cover {
+    transform: none;
+    box-shadow: 0 1px 2px rgba(20, 35, 25, .10), 0 14px 24px -12px rgba(20, 35, 25, .42);
+  }
+}
+
+/* Typeset cover (shown while loading, when there is no image, or if it fails) */
+.tcover {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16% 13%;
+  text-align: center;
+  color: #fff;
+  gap: 0;
+  background: linear-gradient(155deg, var(--tc-a), var(--tc-b));
+}
+.tcover::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, .26);
+  pointer-events: none;
+}
+.tcover::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -34%;
+  inset-block-start: -22%;
+  width: 90%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .14);
+  box-shadow: 0 0 0 14px rgba(255, 255, 255, .03), 0 0 0 28px rgba(255, 255, 255, .02);
+  pointer-events: none;
+}
+.tc-title {
+  position: relative;
+  z-index: 1;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+  font-size: clamp(.92rem, 4.4vw, 1.22rem);
+  font-weight: 800;
+  line-height: 1.75;
+  text-wrap: balance;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, .25);
+}
+.tc-rule {
+  position: relative;
+  z-index: 1;
+  width: 26px;
+  height: 2px;
+  margin: 10px 0 9px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .55);
+}
+.tc-author {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: clamp(.68rem, 3vw, .8rem);
+  line-height: 1.6;
+  opacity: .82;
+  font-weight: 600;
+}
+/* typeset cover on a small cover */
+.cover.is-mini .tcover {
+  padding: 14% 9%;
+}
+.cover.is-mini .tcover::before {
+  inset: 4px;
+  border-radius: 7px;
+}
+.cover.is-mini .tcover::after {
+  display: none;
+}
+.cover.is-mini .tc-title {
+  font-size: .74rem;
+  line-height: 1.6;
+  -webkit-line-clamp: 3;
+}
+.cover.is-mini .tc-rule {
+  width: 14px;
+  margin: 6px 0 5px;
+}
+.cover.is-mini .tc-author {
+  display: none;
+}
+.tc-0 {
+  --tc-a: #1a6b4f;
+  --tc-b: #0a3a2b;
+}
+.tc-1 {
+  --tc-a: #1c6570;
+  --tc-b: #0c3840;
+}
+.tc-2 {
+  --tc-a: #2b4a78;
+  --tc-b: #132540;
+}
+.tc-3 {
+  --tc-a: #62335f;
+  --tc-b: #341830;
+}
+.tc-4 {
+  --tc-a: #85562a;
+  --tc-b: #47290f;
+}
+.tc-5 {
+  --tc-a: #466556;
+  --tc-b: #22352b;
+}
+.book-card.is-unavailable .card-cover img, .book-card.is-unavailable .tcover {
+  filter: grayscale(.85);
+  opacity: .55;
+}
+
+/* Favourite heart: quiet glass button on the cover */
+.favorite-btn {
+  position: absolute;
+  z-index: 4;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  inset-inline-start: auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .34);
+  border-radius: 50%;
+  background: rgba(15, 25, 20, .30);
+  color: #fff;
+  -webkit-backdrop-filter: blur(12px) saturate(1.6);
+  backdrop-filter: blur(12px) saturate(1.6);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .18);
+  transition: background .22s ease, border-color .22s ease, transform .16s ease;
+  touch-action: manipulation;
+}
+[data-theme="dark"] .favorite-btn {
+  background: rgba(15, 25, 20, .30);
+  color: #fff;
+  border-color: rgba(255, 255, 255, .34);
+}
+.favorite-btn::before {
+  content: "";
+  position: absolute;
+  inset: -7px;
+}
+@media (hover: hover) { .favorite-btn:hover {
+  transform: none;
+} }
+
+.favorite-btn:active {
+  transform: scale(.88);
+}
+.favorite-btn .heart {
+  width: 18px;
+  height: 18px;
+  fill: transparent;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
+  transition: fill .2s ease, stroke .2s ease;
+}
+.favorite-btn.active {
+  background: rgba(255, 255, 255, .94);
+  border-color: rgba(255, 255, 255, .9);
+  color: #ee4a5c;
+}
+.favorite-btn.active .heart {
+  fill: #ee4a5c;
+  stroke: #ee4a5c;
+}
+.favorite-btn.pop .heart {
+  animation: heart-pop .5s cubic-bezier(.2, .9, .3, 1.4);
+}
+.favorite-btn.pop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid #ee4a5c;
+  pointer-events: none;
+  animation: heart-ring .5s ease-out forwards;
+}
+@keyframes heart-pop { 0% { transform: scale(.55); } 55% { transform: scale(1.32); } 100% { transform: scale(1); } }
+@keyframes heart-ring { from { transform: scale(.9); opacity: .55; } to { transform: scale(1.9); opacity: 0; } }
+
+/* Text */
+.book-info {
+  padding: 11px 2px 0;
+}
+.book-title {
+  margin: 0 0 3px;
+  min-height: 0;
+  font-size: .96rem;
+  font-weight: 750;
+  line-height: 1.5;
+  letter-spacing: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.book-author {
+  margin: 0 0 6px;
+  min-height: 0;
+  font-size: .8rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.book-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0;
+  font-size: .74rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.book-type {
+  color: var(--accent);
+  font-weight: 750;
+}
+.book-pages::before {
+  content: "";
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin-inline: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .5;
+  vertical-align: middle;
+}
+.book-card .status {
+  margin-top: 5px;
+  font-size: .72rem;
+}
+.book-card .status.unavailable {
+  color: var(--danger);
+}
+@media (max-width: 380px) {
+  .book-info {
+    padding-top: 9px;
+  }
+  .book-title {
+    font-size: .88rem;
+  }
+  .book-author {
+    font-size: .74rem;
+  }
+  .book-meta {
+    font-size: .69rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-cover, .favorite-btn, .cover img {
+    transition: none;
+  }
+  .favorite-btn.pop .heart, .favorite-btn.pop::after {
+    animation: none;
+  }
+}
+
+/* Reading progress: a thin line right under the cover (book cards and library cards).
+   The empty line keeps its height so every card in a row lines up. */
+.read-line {
+  display: block; height: 3px; margin: 7px 3px 0; border-radius: 3px; overflow: hidden;
+  background: color-mix(in srgb, var(--text) 13%, transparent);
+}
+.read-line > i {
+  display: block; height: 100%; min-width: 3px; border-radius: inherit; background: var(--accent);
+}
+[data-theme="dark"] .read-line > i { background: var(--accent-2); }
+.read-line.is-done > i { background: var(--success, var(--accent)); }
+.read-line.is-empty { background: transparent; }
+.read-line.is-empty > i { display: none; }
+/* list rows: sits at the bottom of the text column */
+.file-info > .read-line { margin: 6px 0 2px; max-width: 160px; }
+/* grid library cards: cover has its own bottom margin, tuck the line under it */
+.file-card-main > .read-line { margin: -3px 3px 7px; }
+.read-line + .book-info { padding-top: 7px; }

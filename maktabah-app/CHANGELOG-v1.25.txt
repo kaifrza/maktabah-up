@@ -1,0 +1,10 @@
+v1.25: PDF reader interface moved to HTML/CSS.
+The offline PDF reader (MuPDF) still draws the pages natively, but everything around them is now HTML/CSS in reader-ui/ and matches the app:
+header pill, search bar, tool tray (marker / pen / eraser / note / undo / redo / page / theme / look / books), pen + colour picker card,
+appearance card, contents / bookmarks / highlights / notes sheet, jump to page, password dialog, highlight and sticky-note editors,
+floating selection / highlight / drawing / note menus, snackbar, scroll handle and the book shelf.
+How it works: a transparent WebView (native/android/MuWebUi.java) sits above the page view. Touches that miss the HTML controls fall through to
+the PDF view, so pinch, scroll, selection and drawing are unchanged. Page <-> native talk through one JSON bridge (see reader-ui/core.js, R.H.* and R.send).
+Three looks (paper / sepia / night), Urdu RTL and English LTR, bottom / left / right tray.
+Multi window (MuMultiActivity) is not changed and still uses its own native controls.
+Version label: v1.25.

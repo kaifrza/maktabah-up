@@ -1,0 +1,16 @@
+v1.16 Step 6d - Library: hold-and-slide made reliable (copied from Multi window), pinned row smoother
+
+1. Sort hold-and-slide now follows the same rules as the books button in Multi window (MuMultiActivity.installScrub):
+   - finger down: after 130 ms hold (or as soon as it slides > 8px) the menu opens; a tick vibration.
+   - while sliding only the finger's height counts (left/right is ignored); below the last option = last option, above the first = none.
+   - lift on an option = chosen; lift on none = the menu stays open like after a tap; quick tap = normal menu; tap the button again = closes.
+   - Why it vanished before: the page scroll / pointer-cancel closed the menu while the finger was still down. Now the menu never closes
+     from scroll or cancel while pressing (touch-start/move on the button are blocked from starting a page scroll, like requestDisallowInterceptTouchEvent).
+   - Button shows a small press scale; no double vibration on touch-down.
+2. Pinned row (chips + count/sort/view)
+   - When the header slides back in, the pinned row used to move by animating `top` (layout work every frame on a big list). It now moves with a
+     transform (compositor only), in step with the header. "Stuck" detection uses IntersectionObserver, no scroll listener / measuring while scrolling.
+   - Menu opens without scale animation (opacity + 4px slide) so option positions are exact from the first frame.
+   - If it still feels heavy on a phone: delete the single rule `.topbar:not(.topbar--hidden) ~ .page .lb-sticky.is-stuck {...}` in css/library.css
+     (header then just slides over the pinned row, the row itself never moves). To remove pinning completely: change `.lb-sticky { position: sticky` to `position: static`.
+Files: js/features/library-screen.js, css/library.css, js/features/touch-feel.js. UNDO: maktabah-v1.16-step6c.zip (or 6b for no pinning / no menu).

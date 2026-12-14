@@ -1,0 +1,30 @@
+Maktabah v1.1 — bug-fix build (on top of v43-tray)
+
+Reader / tray
+- Tray switch ON while the header is hidden no longer leaves the Look card open inside a hidden tray.
+- Tray open/closed state (option "Show tray with header" off) is remembered between books.
+
+Downloads
+- The library record is written BEFORE "Download complete" is announced; a failed write is no longer silent (retries with fewer records kept).
+- A download that finishes while the app is closed / reloaded is added to the library at next start (pending list + recovery).
+- File names are cut first, then trailing dots/spaces removed.
+
+Native (KRDownloaderPlugin)
+- Open file handles and the thumbnail executor are released when the WebView/activity is destroyed.
+- openFile no longer leaks its descriptor if opening fails halfway.
+- readChunk reuses one buffer per open file (less garbage on low-RAM phones).
+- PDF scan: one scan at a time (extra callers share the result), symlink/duplicate-folder loops are skipped.
+- Thumbnails: cache name now includes file size + modified time (replaced PDF = new thumbnail), width is validated, old cache is trimmed once per run.
+
+Start-up
+- Offline start skips the Supabase CDN wait (no extra 3.5 s).
+
+==== v1.2 — new bottom navigation ====
+- One persistent dock (js/components/bottom-nav.js, css/nav-fix.css). It lives in <body>, is built once and is never rebuilt
+  when a screen changes; only the highlight moves. No more flicker / re-creation on every tab tap.
+- Highlight moves with a CSS transform (GPU), no JS spring loop, no flex/layout animation.
+- Frosted-glass blur is KEPT (same glass as the header). Low-end phones lose it automatically through html.perf-lite (perf.css / More page setting), high-end phones keep it.
+- The next screen is built two frames after the tap, so the highlight is already moving when the screen work starts.
+- Design: five equal tabs, icon + label always visible, small glass pill (accent tinted) behind the active icon (long Urdu labels can't spill).
+- Tapping the tab you are already on scrolls to the top (before, it pushed a duplicate history entry).
+- Dock is hidden on book page / reader / search and slides back in on tab screens.

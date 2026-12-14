@@ -1,0 +1,10 @@
+v1.16 step 7a: clean foundation (CSS only)
+- New css/clean.css (loaded last, linked in index.html): one scale for gutter (20px, 16px on small phones), card radius, section gap.
+- Top bar: flat, slim (56px), no capsule/blur/shadow; round tonal icon buttons; brand mark flat; heart no longer red.
+- Bottom dock: unchanged (floating), only its width now follows the new gutter.
+- Search pill, buttons (CTA, continue arrow): flat, no glow.
+- Home cards / empty states: one radius, no shadow, dashed boxes removed, decorative welcome art hidden.
+- "All books" bar: calm tonal colour instead of a gradient.
+- Sync banner: one slim row on every screen, tonal retry button.
+- Library chips and Book detail rail bleed follow the gutter.
+Files: css/clean.css, index.html. Audit: UX_AUDIT_step7.md.

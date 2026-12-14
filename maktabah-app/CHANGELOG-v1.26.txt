@@ -1,0 +1,8 @@
+v1.26: Multi window reader (MuMultiActivity / MuPdfView)
+1. The thin title strip above every book (name, page, 3 dots) is removed. Only the draggable dividers remain between books.
+2. The per-book 3-dot options (maximise / restore, move earlier, move later, book info, close) moved into the books list
+   (header "books" button). Every book row now has its own 3-dot button. The button also shows for a single open book.
+3. Camera notch: books are drawn under the notch / status bar in portrait and landscape. The first page starts below the notch
+   (MuPdfView.setTopPad) and then scrolls under it. Scroll handle, copy chip and messages keep away from the notch
+   (per-pane insets). Status bar is transparent so the book shows behind it.
+Version label: v1.26.

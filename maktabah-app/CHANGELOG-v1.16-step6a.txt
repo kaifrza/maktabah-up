@@ -1,0 +1,18 @@
+v1.16 Step 6a - More screen: a clean menu, every item opens its own screen
+
+Request: "bilkul clean layout; More ko root bana do, waha se texts hata do, click par alag screen jisme detail ho."
+
+More (route #more) now shows only: title, two small cards of rows (icon + one word + arrow), and a tiny brand footer.
+  Appearance / Performance & vibration / Device PDFs (APK only)   |   Data & backup / About
+Each row opens a full screen (new route #settings?s=appearance|feel|device|data|about), pushed with the normal slide transition,
+with a back arrow + big title in the header (same header style as the Downloads screen). Android Back / swipe goes back to More.
+  - Appearance: theme preview tiles + Language as two radio rows, each with a one-line explanation.
+  - Performance & vibration: Auto/Full/Lite radio rows with full descriptions; vibration switch, strength (Low..Max), Test vibration + result.
+  - Device PDFs: PDF count + last scan + Scan now; Scan mode radio rows (Auto / Manual) with explanations.
+  - Data & backup: privacy note, Back up, Restore (sheet), Saved covers [Clear], Reading history [Clear], Danger zone: Clear all local data
+    (asks to confirm, then returns to More).
+  - About: brand, version, Sources & rights text, Privacy text (these used to be popups).
+Behaviour of every action is unchanged (same storage keys / functions).
+Files: js/features/more-screen.js (root + 5 screens), js/app.js (settings route, ctx), js/router.js ("settings" route), css/more.css (rewritten),
+js/features/touch-feel.js (ripple on the new rows). Removed the info sheet helper and the old More CSS.
+UNDO: use maktabah-v1.16-step5.zip.

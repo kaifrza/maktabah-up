@@ -1,0 +1,165 @@
+/* Bottom dock v3 — one persistent element (js/components/bottom-nav.js).
+   (File name kept from the earlier nav fixes so the build scripts do not need to change.)
+
+   Fast on purpose:
+   - the dock is never rebuilt; a tab change only moves the indicator (transform) and recolours the tabs (colour),
+   - five equal slots: nothing changes size, so no layout work happens during the animation,
+   - the glass blur is kept on capable phones; html.perf-lite (perf.css, controlled from the More page) switches it off on weak ones,
+   - the label sits under the icon and the highlight only wraps the icon, so a long Urdu label can never leave it. */
+
+.bottom-nav {
+  --dir: 1;                    /* flipped for RTL below: the first tab is on the right */
+  --i: 0;                      /* index of the active tab, set by JS */
+  --off: color-mix(in srgb, var(--text) 58%, transparent);
+  --on: var(--accent);
+  --ind-a: color-mix(in srgb, var(--accent) 19%, transparent);   /* the highlight is a small glass pill tinted with the accent */
+  --ind-b: color-mix(in srgb, var(--accent) 10%, transparent);
+  --ind-ring: color-mix(in srgb, var(--accent) 24%, transparent);
+  --ind-glow: color-mix(in srgb, var(--accent) 38%, transparent);
+  --ind-hi: rgba(255, 255, 255, .6);
+  position: fixed;
+  z-index: 49;                 /* above page content, below dialogs / toasts (>= 50) */
+  bottom: calc(12px + var(--sab));
+  inset-inline: 0;
+  margin-inline: auto;
+  width: var(--dock-w);
+  height: 70px;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: 32px;
+  /* the surface (frosted glass + blur; flat on low-end phones) comes from the shared dock block in navigation.css / perf.css */
+  contain: layout style;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.bottom-nav[hidden] { display: none; }
+[dir="rtl"] .bottom-nav { --dir: -1; }
+[data-theme="dark"] .bottom-nav {
+  --on: var(--accent-2);
+  --ind-a: color-mix(in srgb, var(--accent-2) 30%, transparent);
+  --ind-b: color-mix(in srgb, var(--accent-2) 16%, transparent);
+  --ind-ring: color-mix(in srgb, var(--accent-2) 38%, transparent);
+  --ind-glow: rgba(0, 0, 0, .35);
+  --ind-hi: rgba(255, 255, 255, .14);
+}
+
+.nav-track {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: 100%;
+}
+
+/* The highlight: one element, moved with transform only (runs on the GPU, even while the next screen builds). */
+.nav-ind {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 20%;
+  pointer-events: none;
+  transform: translate3d(calc(var(--i) * var(--dir) * 100%), 0, 0);
+  transition: transform .32s cubic-bezier(.22, 1, .36, 1), opacity .18s ease;
+  will-change: transform;
+}
+.nav-ind::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: min(62px, calc(100% - 6px));
+  height: 32px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--ind-a), var(--ind-b));
+  box-shadow: 0 0 0 1px var(--ind-ring), 0 4px 10px -4px var(--ind-glow), inset 0 1px 0 var(--ind-hi);
+}
+.bottom-nav.jump .nav-ind { transition: none; }          /* first show / coming back from a non-tab screen: no travelling */
+.bottom-nav.is-idle .nav-ind { opacity: 0; }
+
+.nav-item {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 7px 0 0;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font: inherit;
+  color: var(--off);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: color .2s ease;
+}
+.nav-item[aria-current="page"] { color: var(--on); }
+.nav-item:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .nav-item:not([aria-current="page"]):hover { color: color-mix(in srgb, var(--on) 65%, var(--text)); }
+}
+
+.nav-ico {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform .2s cubic-bezier(.22, 1, .36, 1);
+}
+.nav-ico .f { fill: currentColor; fill-opacity: 0; transition: fill-opacity .2s ease; }
+.nav-ico .d { fill: currentColor; stroke: none; }
+.nav-item[aria-current="page"] .nav-ico { transform: scale(1.06); }
+.nav-item[aria-current="page"] .nav-ico .f { fill-opacity: .22; }
+.nav-item:active .nav-ico { transform: scale(.84); }     /* instant press feedback */
+
+.nav-label {
+  max-width: 100%;
+  padding-inline: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .7rem;
+  font-weight: 700;
+  line-height: 1.55;
+  letter-spacing: 0;
+  pointer-events: none;
+}
+html[lang="ur"] .nav-label { font-size: .74rem; line-height: 1.65; }   /* Naskh needs room for its marks */
+
+/* shown again after a book page / reader / search: a short slide-up, nothing more */
+.bottom-nav.is-entering { animation: dock-in .22s cubic-bezier(.22, 1, .36, 1); }
+@keyframes dock-in {
+  from { opacity: 0; transform: translate3d(0, 16px, 0); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Landscape phones: icons only, lower dock */
+@media (max-height: 520px) and (orientation: landscape) {
+  .bottom-nav { height: 54px; padding: 5px; border-radius: 27px; }
+  .nav-item { padding: 0; justify-content: center; }
+  .nav-label { display: none; }
+  .nav-ind::before { top: 6px; }
+}
+/* Narrow phones: slightly smaller icons so five slots stay comfortable */
+@media (max-width: 340px) {
+  .nav-ico { width: 24px; height: 24px; }
+  .nav-label { font-size: .66rem; }
+  html[lang="ur"] .nav-label { font-size: .7rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-ind, .nav-item, .nav-ico, .nav-ico .f { transition: none; }
+  .bottom-nav.is-entering { animation: none; }
+}

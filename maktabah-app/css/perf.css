@@ -1,0 +1,61 @@
+/* Adaptive layout + low-end-phone "lite" mode.
+   - html.perf-lite is set from <head> by js/perf-boot.js (the only place that decides the tier: measured jank, native device info, or web heuristic; override with localStorage krl_perf = "lite" | "full").
+   - Lite mode removes live blur (the most expensive effect while scrolling), entrance/shimmer animations and heavy shadows; the look stays the same, just flatter. */
+
+/* ---- lite mode ---- */
+.perf-lite *, .perf-lite *::before, .perf-lite *::after {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+}
+.perf-lite .bottom-nav, .perf-lite .topbar:not(.topbar-reader) { --dock-bg: var(--surface); }
+[data-theme="dark"].perf-lite .bottom-nav, [data-theme="dark"].perf-lite .topbar:not(.topbar-reader),
+.perf-lite[data-theme="dark"] .bottom-nav, .perf-lite[data-theme="dark"] .topbar:not(.topbar-reader) { --dock-bg: var(--surface-2); }
+.perf-lite .class-topbar, .perf-lite .reader-top, .perf-lite .search-top { background: var(--surface) !important; }
+.perf-lite .book-card .cover, .perf-lite .class-row, .perf-lite .detail-cover { box-shadow: 0 6px 14px -8px rgba(0, 0, 0, .35) !important; }
+.perf-lite * { scroll-behavior: auto !important; }
+
+/* lite: no entrance animations (content simply appears; spinners and the delayed "late" hint are kept) */
+.perf-lite .hp-animate > *, .perf-lite .hp-animate .lead-bar span,
+.perf-lite .mo-in, .perf-lite .class-row,
+.perf-lite .book-detail-page .detail-cover-wrap, .perf-lite .book-detail-page .detail-title,
+.perf-lite .book-detail-page .detail-author, .perf-lite .book-detail-page .chips,
+.perf-lite .book-detail-page .book-progress, .perf-lite .book-detail-page .detail-buttons,
+.perf-lite .more-collapse-panel, .perf-lite .search-pill-clear { animation: none !important; }
+/* lite: skeleton/boot shimmer stays a static placeholder */
+.perf-lite .file-card.is-skeleton .file-thumb, .perf-lite .file-card.is-skeleton .sk,
+.perf-lite .file-row.is-skeleton .file-thumb, .perf-lite .sk, .perf-lite .sr-skel-cover, .perf-lite .sr-skel-line,
+.perf-lite .boot-line, .perf-lite .boot-search, .perf-lite .boot-hero, .perf-lite .boot-row span { animation: none !important; }
+/* lite: book page header keeps Full's behaviour (transparent over the glow at the top; once the title
+   scrolls away it turns into a bar). Without blur the bar must be nearly opaque or text shows through. */
+.perf-lite .detail-top.is-scrolled { background: color-mix(in srgb, var(--bg) 97%, transparent); }
+.perf-lite .detail-back { background: color-mix(in srgb, var(--surface) 86%, transparent); }
+/* lite: the glow still fades in (opacity only is cheap), just faster */
+.perf-lite .detail-ambient { transition: opacity .4s ease; }
+/* lite: local reader bars float over the page; without blur make them nearly opaque */
+.perf-lite .lr-top, .perf-lite .lr-bottom { background: color-mix(in srgb, var(--lr-chrome) 30%, var(--lr-bg)); }
+
+/* ---- adaptive layout ---- */
+/* short phones: keep the main button of the book page above the fold */
+.book-detail-page .detail-cover { width: min(58vw, 236px, 28svh); }
+@media (max-height: 700px) {
+  .book-detail-page .book-detail-info { gap: 10px; }
+  .book-detail-page .detail-title { font-size: 1.35rem; }
+}
+/* small widths */
+@media (max-width: 340px) {
+  .home-chip { padding-inline: 10px; }
+  .btn { padding-inline: 12px; }
+}
+/* big phones / foldables / tablets: more columns instead of stretched cards */
+@media (min-width: 600px) { .class-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .class-list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 600px) {
+  .page, .home-page { width: min(100% - 48px, var(--content)); }
+}
+/* landscape phones: dock must not eat the screen */
+@media (orientation: landscape) and (max-height: 480px) {
+  .book-detail-page .detail-cover { width: min(30vw, 160px); }
+}
+
+/* More > Performance setting */
+.mo-ico.is-green { --c1: #4fc08d; --c2: #1e8a5e; }
+#perfValue { white-space: normal; line-height: 1.5; }

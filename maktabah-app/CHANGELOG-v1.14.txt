@@ -1,0 +1,19 @@
+v1.14 - Native feel pass 1
+
+1. REAL HAPTICS (bug fix)
+   - navigator.vibrate needs the VIBRATE permission, which the APK never had, so tap/favorite/tab vibrations did nothing.
+   - New native method KRDownloader.haptic({kind}) uses Android performHapticFeedback (no permission needed).
+   - New js/utils/haptics.js: kinds tick / light / confirm / reject / heavy. Falls back to navigator.vibrate on old APKs and in browsers.
+   - Used by: bottom tabs (tick), book-card heart (light), favorites toggle + pull-to-refresh (confirm), sort chips and theme/language switch (tick).
+
+2. SCREEN TRANSITIONS
+   - js/router.js: history state now carries idx, so the app knows forward vs back.
+   - Class, category, catalogue, search, favorites and transfers screens slide in (forward from the leading edge, back = shorter slide the other way). RTL aware.
+   - Off for perf-lite mode and prefers-reduced-motion. Home, tabs, book page and reader are untouched (they have their own entrances).
+
+3. TOUCH POLISH (css/native-feel.css, loaded last)
+   - Press feedback for section links, copy buttons, settings headers, search CTA.
+   - No image drag/callout, no text selection on controls, scrollbars hidden on touch screens.
+
+Files: js/utils/haptics.js (new), css/native-feel.css (new), js/router.js, js/app.js, js/components/bottom-nav.js, js/components/book-card.js, native/android/KRDownloaderPlugin.java, index.html
+Note: ci/build-apk.yml is unchanged.

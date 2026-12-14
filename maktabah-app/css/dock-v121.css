@@ -1,0 +1,27 @@
+/* v1.21 - lower bottom dock. 70px -> 58px tall, 12px -> 10px above the screen edge, icon 26 -> 22px.
+   Loaded last. Label stays >= 12px (see shell-v119.css); the label line-height keeps Urdu marks from being clipped. */
+:root { --nav-height: calc(72px + var(--sab)); }
+
+.bottom-nav {
+  height: 58px;
+  padding: 5px;
+  bottom: calc(10px + var(--sab));
+  border-radius: 29px;
+}
+.nav-ind::before {
+  top: 3px;
+  height: 26px;
+  width: min(56px, calc(100% - 6px));
+  border-radius: 13px;
+}
+.nav-item { padding: 5px 0 0; gap: 1px; border-radius: 22px; }
+.nav-ico { width: 22px; height: 22px; }
+.nav-label { line-height: 1.5; }
+html[lang="ur"] .nav-label { line-height: 1.5; }
+
+@media (max-height: 520px) and (orientation: landscape) {      /* landscape phones keep the icons-only dock */
+  .bottom-nav { height: 52px; padding: 5px; border-radius: 26px; }
+  .nav-item { padding: 0; }
+  .nav-ind::before { top: 6px; }
+}
+@media (max-width: 340px) { .nav-ico { width: 21px; height: 21px; } }

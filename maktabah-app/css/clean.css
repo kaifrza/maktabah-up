@@ -1,0 +1,155 @@
+/* v1.16 step 7a: clean foundation (loads last). One scale for spacing, radius and elevation; flat slim header; calm banners and buttons.
+   The floating bottom dock is kept as it was. Delete this file + its <link> to undo. */
+
+:root {
+  --gutter: 20px;                 /* page side margin */
+  --bar-h: 56px;                  /* top bar height (below the status bar) */
+  --r-card: 24px;                 /* hero / info cards */
+  --r-ctl: 16px;                  /* strips, banners, fields */
+  --sec-gap: 28px;                /* space between sections */
+  --dock-w: min(100% - 2 * var(--gutter), 560px);
+}
+@media (max-width: 380px) { :root { --gutter: 16px; } }
+
+/* ---- Page rhythm ---- */
+.page { width: min(100% - 2 * var(--gutter), var(--content)); padding-top: 8px; }
+.section { margin-top: var(--sec-gap); }
+.home-page { --gutter: 20px; padding-top: 4px; }
+@media (max-width: 380px) { .home-page { --gutter: 16px; } }
+.home-page .home-shelf-section { margin-top: var(--sec-gap); }
+.lb-chips { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); overflow-y: hidden; }
+.bd-rail { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); }
+.tab-head { margin: 4px 0 18px; }
+.tab-title { font-size: 1.35rem; font-weight: 700; line-height: 1.5; letter-spacing: 0; }
+.tab-sub { font-size: .82rem; margin-top: 0; }
+
+/* ---- Top bar: flat, slim, no capsule ---- */
+.topbar:not(.topbar-reader) {
+  position: sticky; top: 0; z-index: 50;
+  width: 100%; height: calc(var(--bar-h) + var(--sat)); margin: 0;
+  padding: var(--sat) max(var(--gutter), calc((100% - var(--content)) / 2)) 0;
+  border: 0; outline: 0; border-radius: 0;
+  background: var(--bg); box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.topbar.topbar--hidden { transform: translateY(-100%); }
+.topbar .brand { gap: 10px; }
+.topbar .brand-mark {
+  width: 36px; height: 36px; flex-basis: 36px; border-radius: 12px;
+  background: var(--md-primary-container); color: var(--md-on-primary-container); box-shadow: none;
+}
+[data-theme="dark"] .topbar .brand-mark { background: var(--md-primary-container); }
+.topbar .brand-name { font-size: 1.05rem; font-weight: 700; }
+.topbar .brand-context { margin-top: 0; font-size: .78rem; }
+.topbar:not(.topbar-reader) .icon-btn {
+  background: var(--md-surface-container); box-shadow: none; color: var(--text);
+}
+.topbar:not(.topbar-reader) .icon-btn:active { background: var(--md-surface-container-high); }
+.topbar #favoritesBtn i { color: var(--muted); }
+
+/* ---- Search pill: filled, flat ---- */
+.search-pill {
+  height: 50px; border: 1px solid transparent; border-radius: 25px;
+  background: var(--md-surface-container); box-shadow: none;
+}
+.search-pill:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: none; }
+
+/* ---- Buttons: flat, no glow ---- */
+.cta-btn, [data-theme="dark"] .cta-btn {
+  height: 44px; border-radius: 22px; background: var(--accent); color: var(--on-accent); box-shadow: none;
+}
+.lead-go { background: var(--accent); box-shadow: none; }
+.cta-btn.hp-soft { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); color: var(--accent); }
+
+/* ---- Cards: one radius, no shadow, hairline border ---- */
+.home-page .home-lead, .home-page .home-welcome, .home-page .hp-hint, .home-page .hp-empty, .lb-card {
+  border-radius: var(--r-card); box-shadow: none;
+}
+.home-page .home-lead { border: 1px solid var(--border); }
+.home-page .home-welcome { background: var(--surface); border: 1px solid var(--border); }
+.home-page .welcome-art { display: none; }
+.home-page .welcome-title { font-size: 1.1rem; margin-bottom: 8px; }
+.hp-empty, .home-page .hp-hint {
+  border: 0; background: var(--md-surface-container-low);
+}
+.lb-medal { box-shadow: none; background: var(--md-primary-container); color: var(--md-on-primary-container); }
+[data-theme="dark"] .lb-medal { background: var(--md-primary-container); }
+
+/* ---- "All books" bar on Classes: calm tonal, not a loud gradient ---- */
+.class-row.is-all, [data-theme="dark"] .class-row.is-all {
+  border-radius: var(--r-card); box-shadow: none;
+  background: var(--md-primary-container); color: var(--md-on-primary-container);
+}
+.class-row.is-all::before { display: none; }
+.class-row.is-all .class-name { color: var(--md-on-primary-container); }
+.class-row.is-all .class-count { color: color-mix(in srgb, var(--md-on-primary-container) 78%, transparent); }
+.class-row.is-all .class-ico { background: color-mix(in srgb, var(--md-on-primary-container) 12%, transparent); box-shadow: none; color: var(--md-on-primary-container); }
+
+/* ---- Sync banner: one slim row on every screen ---- */
+.sync-banner, .sync-banner[data-state="failed"], .sync-banner[data-state="stale"] {
+  flex-wrap: nowrap; gap: 10px; margin: 0 0 14px; padding: 6px 8px 6px 14px; min-height: 48px;
+  border-radius: var(--r-ctl); font-size: .82rem; font-weight: 600; line-height: 1.6;
+}
+.sync-banner > i { font-size: 1.05rem; }
+.sync-banner > span { flex: 1 1 auto; }
+:root:root .sync-retry {
+  position: relative; min-height: 36px; height: 36px; padding: 0 14px; font-size: .8rem; font-weight: 700;
+  color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.sync-retry::after { content: ""; position: absolute; inset: -6px -4px; }
+.home-page > .sync-banner { margin: 2px 0 14px; }
+
+/* ---- Section titles ---- */
+.section-title { font-size: 1.1rem; font-weight: 700; }
+.home-page .section-head .section-title { font-size: 1.1rem; }
+:root:root .home-page .section-link { color: var(--accent); }
+
+/* ===== 7b: Home ===== */
+/* no welcome banner: search + shelves lead; the dock already opens Classes */
+.home-page .home-welcome { display: none; }
+#homeLeadSlot:empty { display: none; }
+.home-page .home-lead { margin-top: 16px; padding: 12px 14px; min-height: 0; }
+.home-page .lead-bar { height: 4px; }
+.home-page .home-lead::before { opacity: .08; }
+.home-page .home-shelf-section { margin-top: var(--sec-gap); }
+.home-page .section-head { margin-bottom: 6px; }
+.home-page .shelf { gap: 12px; padding-block: 6px 4px; }
+/* favourites shelf: quiet heart badge instead of a white disc */
+.home-page #favShelf .favorite-btn {
+  background: rgba(11, 15, 19, .5); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* empty favourites hint: one calm tonal block */
+.home-page .hp-hint { padding: 18px 16px; gap: 2px; }
+.home-page .hp-hint strong { font-size: .95rem; }
+.home-page .hp-hint p { margin: 0; font-size: .82rem; }
+.home-page .hp-hint .cta-btn { height: 40px; margin-top: 12px; }
+/* last block clears the floating dock */
+.home-page { padding-bottom: calc(var(--nav-height) + 36px); }
+
+/* ===== 7c: Classes / Categories chrome (card template untouched) ===== */
+.classes-page { padding-top: 4px; }
+.classes-page .tab-head { margin: 4px 0 16px; }
+.classes-page .class-list { gap: 14px; }
+.classes-page .class-row.is-all { padding: 12px 16px; min-height: 64px; gap: 14px; }
+.classes-page .class-row.is-all .class-ico { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 14px; }
+.classes-page .class-row.is-all .class-name { font-size: 1.02rem; font-weight: 700; }
+.classes-page .class-row.is-all .class-count { font-size: .8rem; }
+.classes-page .class-row.is-all .class-go { opacity: .7; }
+.classes-page .class-row.is-all:active { transform: scale(.985); }
+.classes-page .sync-banner { margin-bottom: 14px; }
+
+/* ===== 7d: Book detail and inner screens ===== */
+.bd-bar {
+  background: var(--bg); border-top: 0; -webkit-backdrop-filter: none; backdrop-filter: none;
+  box-shadow: 0 -1px 0 var(--border);
+}
+.bd-read, [data-theme="dark"] .bd-read { border-radius: 28px; background: #1469a5; box-shadow: none; }
+[data-theme="dark"] .bd-read { background: #3273af; }
+.bd-read:disabled, [data-theme="dark"] .bd-read:disabled { background: var(--surface-3); }
+.bd-dl { border-radius: 28px; background: var(--md-surface-container); border-color: transparent; }
+.bd-dl.is-downloaded { border-color: transparent; }
+.bd-card, .bd-source { box-shadow: none; }
+.bd-progress { border-radius: var(--r-card); }
+.book-detail-page .detail-cover-wrap { margin-bottom: 4px; }
+.detail-top .icon-btn { background: var(--md-surface-container); box-shadow: none; }
+.book-detail-page { padding-bottom: calc(var(--sab) + 110px); }

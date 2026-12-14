@@ -1,0 +1,97 @@
+/* v1.16 Step 5 (loaded last). Sheets, dialogs, snackbar: see js/features/overlays.js.
+   Delete this file + its <link> + the overlays import in js/app.js / js/features/backup.js to undo. */
+
+.kr-ov { position: fixed; inset: 0; z-index: 1000; }
+.kr-scrim {
+  position: absolute; inset: 0; background: rgba(6, 10, 8, .52);
+  opacity: 0; transition: opacity .26s var(--ease-standard, cubic-bezier(.2, 0, 0, 1));
+  touch-action: none;
+}
+.kr-ov.is-open .kr-scrim { opacity: 1; }
+.kr-ov.is-closing { pointer-events: none; }
+.kr-ov.is-closing .kr-scrim { transition-duration: .2s; }
+
+/* Bottom sheet */
+.kr-sheet-panel {
+  position: absolute; inset-inline: 0; bottom: 0; margin-inline: auto;
+  width: min(100%, 560px); max-height: min(88dvh, 720px);
+  display: flex; flex-direction: column;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-bottom: 0;
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -10px 40px -12px rgba(0, 0, 0, .45);
+  transform: translateY(100%);
+  transition: transform .32s var(--ease-emphasized-decel, cubic-bezier(.05, .7, .1, 1));
+  will-change: transform;
+  overscroll-behavior: contain;
+}
+.kr-ov.is-open .kr-sheet-panel { transform: none; }
+.kr-ov.is-closing .kr-sheet-panel { transform: translateY(100%); transition: transform .22s var(--ease-emphasized-accel, cubic-bezier(.3, 0, .8, .15)); }
+.kr-grab { display: grid; place-items: center; height: 24px; flex: none; }
+.kr-grab i { width: 36px; height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--text) 24%, transparent); }
+.kr-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 20px 4px; flex: none; }
+.kr-sheet-panel:focus { outline: none; }
+.kr-sheet-head h2 { margin: 0; font-size: 1.08rem; line-height: 1.7; width: 100%; text-align: center; }
+.kr-sheet-head.no-title { display: none; }
+.kr-sheet-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 6px 20px calc(18px + var(--sab, 0px));
+}
+.kr-sheet-body p { white-space: pre-line; margin: 6px 0 0; color: var(--muted); line-height: 1.75; font-size: .9rem; }
+.kr-sheet-body .modal-actions { margin-top: 14px; }
+
+/* Centred dialog */
+.kr-dialog { display: grid; place-items: center; padding: 24px; }
+.kr-dialog-panel {
+  position: relative; width: min(100%, 360px);
+  padding: 22px 20px 18px; border-radius: 28px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border);
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, .5);
+  opacity: 0; transform: scale(.92);
+  transition: opacity .2s ease, transform .26s var(--ease-emphasized-decel, cubic-bezier(.05, .7, .1, 1));
+}
+.kr-ov.is-open .kr-dialog-panel { opacity: 1; transform: none; }
+.kr-ov.is-closing .kr-dialog-panel { opacity: 0; transform: scale(.96); transition-duration: .14s; }
+.kr-dialog-panel h2 { margin: 0 0 8px; font-size: 1.1rem; line-height: 1.6; }
+.kr-dialog-panel p { margin: 0; color: var(--muted); line-height: 1.7; font-size: .92rem; }
+.kr-dialog-panel .modal-actions { margin-top: 20px; }
+
+/* Snackbar: above the dock (js measures it) and above the download cards */
+.kr-toast-region {
+  position: fixed; z-index: 1100; inset-inline: 12px;
+  bottom: calc(var(--sab, 0px) + 14px + var(--kr-lift, 0px));
+  display: grid; justify-items: center; pointer-events: none;
+}
+.kr-toast {
+  grid-area: 1 / 1; pointer-events: auto;
+  display: flex; align-items: center; gap: 4px;
+  min-height: 48px; max-width: min(100%, 440px);
+  padding: 8px 20px; border-radius: 18px;
+  background: var(--text); color: var(--bg);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, .5), 0 2px 8px rgba(0, 0, 0, .18);
+  font-size: .92rem; font-weight: 650; line-height: 1.6;
+  animation: kr-toast-in .26s var(--ease-emphasized-decel, cubic-bezier(.05, .7, .1, 1)) both;
+  transition: transform .2s ease, opacity .2s ease;
+  touch-action: pan-y;
+}
+.kr-toast:has(.kr-toast-act) { padding-inline-end: 6px; }
+.kr-toast-msg { flex: 1 1 auto; min-width: 0; }
+.kr-toast-act {
+  flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px; background: transparent;
+  color: color-mix(in srgb, var(--accent) 55%, var(--bg)); font: inherit; font-weight: 800;
+}
+.kr-toast.is-leaving { animation: none; opacity: 0; transform: translateY(8px) scale(.98); pointer-events: none; }
+.kr-toast.is-swiped { transform: translateX(var(--kr-sx, 100%)); }
+@keyframes kr-toast-in { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .kr-scrim, .kr-sheet-panel, .kr-dialog-panel, .kr-toast { transition: opacity .1s linear; animation: none; }
+  .kr-sheet-panel, .kr-dialog-panel { transform: none; }
+  .kr-sheet-panel { opacity: 0; }
+  .kr-ov.is-open .kr-sheet-panel { opacity: 1; }
+  .kr-ov.is-closing .kr-sheet-panel { transform: none; opacity: 0; }
+}
+@media print { .kr-toast-region { display: none !important; } }
+
+.kr-sheet-body .modal-restore { max-height: none; overflow: visible; }
+.kr-sheet-body .modal-restore p { text-align: center; }

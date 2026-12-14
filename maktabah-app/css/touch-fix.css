@@ -1,0 +1,71 @@
+/* Round 3 (loaded last): remaining small icons, 44px touch targets, class/category count chips.
+   Everything here is CSS only. Change the numbers to tune. */
+
+/* ---------- 1. Remaining small icons (all now >= 20px) ---------- */
+.discovery-filters .btn i,
+.discovery-filters .btn .ico { font-size: 1.25rem; }
+.home-chip i { font-size: 1.2rem; }
+.btn i,
+.btn .ico { font-size: 1.2rem; }
+.action-note i,
+.book-progress-head i,
+.cached-book-badge i,
+.contextual-empty > i { font-size: 1.25rem; }
+.class-search-clear i { font-size: 1.3rem; }
+.class-search-box > span,
+.class-search-box > span i,
+.class-search-panel > span i,
+[class*="class-search"] > span > i { font-size: 1.25rem; }
+.sr-back i,
+.icon-btn i { font-size: 1.3rem; }
+
+/* ---------- 2. Touch targets (44px minimum) ---------- */
+.search-pill-clear { width: 44px; height: 44px; }
+.search-pill-clear svg { width: 20px; height: 20px; }
+.class-search-clear { width: 44px; height: 44px; flex-basis: 44px; }
+
+
+/* text links: bigger hit area, but layout height stays the same (negative margin) */
+.section-link,
+.home-page .section-link {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  margin-block: -6px;
+}
+
+.mo-danger { height: 44px; }
+.mo-ghost, .mo-scanbtn { min-height: 44px; }
+
+/* ---------- 3. Class / category count chip: wrap instead of "ابھی کوئی کتاب ..." ---------- */
+.class-count {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  text-align: center;
+  text-wrap: balance;
+  line-height: 1.6;
+  padding: 3px 12px;
+}
+.class-row.is-all .class-count { text-align: start; }
+
+/* ---------- Second pass (found by measuring in the browser) ---------- */
+.search-pill-clear i { font-size: 1.3rem; }
+.cta-btn i,
+.cta-btn .ico { font-size: 1.2rem; }
+.class-row > i,
+.class-row .fa-chevron-left,
+.class-row .fa-chevron-right { font-size: 1.25rem; }
+.class-intro-icon i { font-size: 1.5rem; }
+
+.home-chip { min-height: 44px; height: 44px; }
+.cta-btn { height: 44px; min-height: 44px; }
+.mo-seg-btn { height: 44px; min-height: 44px; }
+.book-detail-page .detail-report .btn { min-height: 44px; }
+.class-row i[class*="fa-chevron"],
+.class-row [class*="chev"] { font-size: 1.3rem; }
+.shelf-more-ring i { font-size: 1.25rem; }
+.book-detail-page .detail-buttons .btn i,
+.book-detail-page .btn i { font-size: 1.25rem; }
+.class-go, .class-row .class-go { font-size: 1.3rem; }
+.class-row.is-all .class-go { font-size: 1.3rem; }

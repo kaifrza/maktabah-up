@@ -1,0 +1,5 @@
+v1.16 step 7c: Classes / Categories chrome (includes 7a, 7b)
+- Page title smaller and lighter (1.35rem, weight 700), subtitle quieter; applies to all tab screens.
+- "All books" bar: shorter, smaller icon tile, calmer arrow.
+- Banner/list spacing on the shared rhythm. Class/Category card template untouched.
+Files: css/clean.css.

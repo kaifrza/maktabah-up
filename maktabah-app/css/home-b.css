@@ -1,0 +1,79 @@
+/* v1.17: Home layout "B" (hero + quick chips + list). Loaded after clean.css so it wins over the older home layers. */
+
+/* ---- Hero: Continue reading ---- */
+.home-page .home-lead {
+  margin-top: 14px; padding: 18px; gap: 16px; min-height: 0; align-items: stretch; border-radius: 32px;
+  --hero-bg: var(--md-primary); --hero-fg: var(--md-on-primary); --hero-btn-bg: var(--md-on-primary); --hero-btn-fg: var(--md-primary);
+  background: var(--hero-bg); color: var(--hero-fg); border: 0; box-shadow: none;
+}
+[data-theme="dark"] .home-page .home-lead {
+  --hero-bg: var(--md-primary-container); --hero-fg: var(--md-on-primary-container); --hero-btn-bg: var(--md-primary); --hero-btn-fg: var(--md-on-primary);
+}
+.home-page .home-lead::before { display: none; }
+.home-page .lead-cover { flex: 0 0 112px; align-self: flex-start; }
+.home-page .lead-copy { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.home-page .lead-kicker { font-size: .74rem; font-weight: 700; letter-spacing: 0; color: color-mix(in srgb, var(--hero-fg) 82%, transparent); }
+.home-page .lead-title { margin: 4px 0 0; font-size: 1.22rem; font-weight: 800; line-height: 1.5; color: var(--hero-fg); -webkit-line-clamp: 3; }
+.home-page .lead-author { display: block; margin: 2px 0 0; font-size: .8rem; color: color-mix(in srgb, var(--hero-fg) 78%, transparent); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.home-page .lead-progress { margin-top: auto; }
+.home-page .lead-bar { height: 6px; background: color-mix(in srgb, var(--hero-fg) 28%, transparent); }
+.home-page .lead-bar span { background: var(--hero-fg); }
+.home-page .lead-pct { display: inline; color: var(--hero-fg); font-size: .78rem; }
+.home-page .lead-progress small { color: color-mix(in srgb, var(--hero-fg) 82%, transparent); }
+.lead-resume {
+  align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px;
+  border-radius: 22px; background: var(--hero-btn-bg); color: var(--hero-btn-fg); font-size: .9rem; font-weight: 800;
+  transition: transform .2s var(--ease-emphasized);
+}
+.lead-resume i { font-size: .85rem; }
+.home-lead:active .lead-resume { transform: scale(.96); }
+
+/* ---- Quick chips ---- */
+.hp-chips { display: flex; gap: 8px; margin-top: 14px; overflow-x: auto; scrollbar-width: none; }
+.hp-chips::-webkit-scrollbar { display: none; }
+.hp-chip {
+  flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 14px;
+  background: var(--md-secondary-container); color: var(--md-on-secondary-container); font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transition: transform .18s var(--ease-emphasized);
+}
+.hp-chip .ico { width: 19px; height: 19px; }
+.hp-chip:active { transform: scale(.96); }
+.hp-chip:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
+
+/* ---- Recently opened: list card ---- */
+.home-list {
+  margin-top: 6px; padding: 6px; display: flex; flex-direction: column; border-radius: 28px;
+  background: var(--md-surface-container-lowest); border: 1px solid var(--border);
+}
+[data-theme="dark"] .home-list { background: var(--md-surface-container-low); }
+.home-row {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-height: 78px; padding: 8px 12px; border: 0; border-radius: 22px;
+  background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.home-row:active { background: var(--md-surface-container); }
+.home-row:focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: -3px; }
+.home-row .row-cover { flex: 0 0 46px; width: 46px; }
+.home-row .row-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.home-row .row-title { font-size: .96rem; font-weight: 700; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; color: var(--text); }
+.home-row .row-author { font-size: .78rem; line-height: 1.6; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-row .row-bar { display: block; height: 4px; max-width: 160px; margin-top: 6px; border-radius: 2px; background: var(--md-surface-container-highest); overflow: hidden; }
+.home-row .row-bar span { display: block; height: 100%; border-radius: 2px; background: var(--md-primary); }
+.home-row .row-go { flex: none; font-size: .8rem; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) { .lead-resume, .hp-chip { transition: none; } }
+
+
+/* ---- Floating glass header (same surface as the bottom dock; the shared glass vars live in navigation.css) ---- */
+.topbar:not(.topbar-reader) {
+  position: sticky; top: var(--top-offset); z-index: 50;
+  width: var(--dock-w); height: 62px; margin: var(--top-offset) auto 8px; padding: 0 10px; gap: 8px;
+  border: 1px solid var(--dock-ring); outline: 1px solid var(--dock-edge); outline-offset: -1px; border-radius: 31px;
+  background: var(--dock-bg); box-shadow: var(--dock-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+}
+.topbar.topbar--hidden { transform: translateY(calc(-100% - var(--top-offset) - 16px)); opacity: 0; pointer-events: none; }
+.topbar:not(.topbar-reader) .icon-btn { background: color-mix(in srgb, var(--md-surface-container-high) 72%, transparent); }
+.topbar #favoritesBtn i { color: var(--md-primary); }
+[data-theme="dark"] .topbar #favoritesBtn i { color: var(--md-on-surface); }
+/* two chips now: share the row equally */
+.hp-chip { flex: 1 1 0; }

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "KRL-0001",
+    "title": "فَنِّ مضمون نگاری",
+    "titleEn": "Fann-e-Mazmoon Nigari",
+    "author": "فہیم الدین نوری",
+    "description": "Testing sample book for Maktabah. Source: Internet Archive.",
+    "classId": "class-03",
+    "bookType": "matn",
+    "categoryIds": [
+      "urdu-adab"
+    ],
+    "keywords": [
+      "fann e mazmoon nigari",
+      "fan e mazmoon nigari",
+      "mazmoon nigari",
+      "essay writing",
+      "مضمون نگاری"
+    ],
+    "cover": "",
+    "pdfUrl": "https://archive.org/download/FannEMazmoonNigari/FannEMazmoonNigari.pdf",
+    "source": {
+      "name": "Internet Archive",
+      "pageUrl": "https://archive.org/details/FannEMazmoonNigari"
+    },
+    "pages": null,
+    "status": "available",
+    "addedAt": "2026-09-14"
+  }
+]

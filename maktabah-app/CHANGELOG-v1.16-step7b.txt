@@ -1,0 +1,6 @@
+v1.16 step 7b: Home (includes 7a)
+- Welcome banner removed (search and shelves lead; the dock opens Classes). Continue-reading card stays for users with history, now more compact and flatter.
+- Favourites shelf: quiet dark heart badge instead of a white disc.
+- Empty favourites hint: one calm tonal block with a single action.
+- Section spacing on one rhythm; bottom padding clears the floating dock.
+Files: js/app.js (renderHome), css/clean.css.

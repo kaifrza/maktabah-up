@@ -1,0 +1,18 @@
+v1.16 Step 4 - navigation transitions + header cleanup
+
+1. js/features/transitions.js (new): every route change now animates (Web Animations API, opacity/transform only).
+   - Tab -> tab: the new screen fades in (180 ms, opacity only).
+   - Forward (push): new screen slides in from the leading edge (28 px), old one dims and moves back.
+   - Back (pop): the screen you leave slides off toward the trailing edge, the previous one eases in.
+   - RTL-aware (directions flip). Reader/local reader routes are skipped (they have their own native transition).
+   - Old screen is kept as an inert, id-less, fixed "ghost" layer under the new header/dock and removed when done
+     (also on error, on a second quick navigation, and by a safety timer).
+   - Off with prefers-reduced-motion. perf-lite phones and very big screens (>1600 nodes) get the enter animation only, no ghost.
+2. js/features/header-context.js (new): screens with a big title (Classes, Categories, Library, More, a class, a category) no longer show
+   the same title twice. The header shows the app name; the small screen name fades in once the big title has scrolled away.
+   Home, Search and Book detail are unchanged.
+3. css/transitions.css (new, linked after touch-feel.css), js/app.js: imports, begin/endTransition around render() in a try/finally,
+   bindHeaderContext() in shell(). The old playPageEnter / ENTER_ROUTES (slide-in for only 6 screens) is removed.
+
+NOT TOUCHED: sheets/dialogs/toast (Step 5), screen polish (Step 6), native Java screens (Step 7).
+UNDO: delete the 3 new files + <link>, restore the old render()/playPageEnter block in js/app.js.

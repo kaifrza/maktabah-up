@@ -1,0 +1,8 @@
+Maktabah v1.10 (on top of v1.9)
+
+- Book shelf opens instantly: cards are no longer all built up front. Empty frames are made first and a card is
+  built (a few per pass) only when it comes near the screen; covers still load in the background.
+- The tray no longer shows over the book shelf: the shelf now sits above the tray and every reader card.
+- Library search box: new X button (appears when there is text) that clears the search and shows all books again.
+
+Files: native/android/MuBookPicker.java, js/features/library-screen.js. Everything from v1.9 (see CHANGELOG-v1.9.txt) is included.

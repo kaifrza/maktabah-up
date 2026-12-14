@@ -1,0 +1,139 @@
+/* =====================================================================================================
+   Design tokens - Material 3 (Material You), seeded from the Maktabah brand sapphire blue #046492.
+   Tonal palette: primary = sapphire blue (hue ~258), secondary = muted blue-grey, tertiary = warm gold.
+   Light primary #046492, dark primary #92cdfe (M3 tone 40 / tone 80).
+   MIRROR RULE: every --md-* colour below has the same hex in native/android/res/values/kr_colors.xml (light)
+   and values-night/kr_colors.xml (dark). Change one side -> change the other.
+   The older variable names (--bg, --surface, --text ...) are kept and now point at these tokens, so all existing screens
+   pick up the new palette without touching their CSS.
+   ===================================================================================================== */
+:root {
+  color-scheme: light;
+  /* Safe-area top/bottom. The Android app overwrites these with the natively measured value (js/features/insets.js);
+     in a normal browser they fall back to the CSS env() values. */
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+
+  /* ---- M3 colour roles (light) ---- */
+  --md-primary: #046492;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #cce5fe;
+  --md-on-primary-container: #001e30;
+  --md-secondary: #4b6174;
+  --md-on-secondary: #ffffff;
+  --md-secondary-container: #cee5fc;
+  --md-on-secondary-container: #041e2e;
+  --md-tertiary: #705c25;
+  --md-on-tertiary: #ffffff;
+  --md-tertiary-container: #fcdfa2;
+  --md-on-tertiary-container: #241b00;
+  --md-error: #ba1a1a;
+  --md-on-error: #ffffff;
+  --md-error-container: #ffdad6;
+  --md-on-error-container: #93000a;
+  --md-surface: #f5faff;
+  --md-surface-dim: #d5dbe0;
+  --md-surface-bright: #f5faff;
+  --md-surface-container-lowest: #ffffff;
+  --md-surface-container-low: #eff4fa;
+  --md-surface-container: #e9eef4;
+  --md-surface-container-high: #e3e9ee;
+  --md-surface-container-highest: #dee3e9;
+  --md-on-surface: #181c20;
+  --md-on-surface-variant: #3e4851;
+  --md-outline: #6e7882;
+  --md-outline-variant: #bdc8d3;
+  --md-inverse-surface: #2d3135;
+  --md-inverse-on-surface: #ecf1f7;
+  --md-inverse-primary: #92cdfe;
+  --md-scrim: rgba(0, 0, 0, .32);
+
+  /* ---- M3 shape scale ---- */
+  --md-shape-xs: 4px;
+  --md-shape-sm: 8px;
+  --md-shape-md: 12px;
+  --md-shape-lg: 16px;
+  --md-shape-xl: 28px;
+  --md-shape-full: 9999px;
+
+  /* ---- M3 motion + state layers (used by ripple / sheets / screen transitions in later steps) ---- */
+  --ease-emphasized: cubic-bezier(.2, 0, 0, 1);
+  --ease-emphasized-decel: cubic-bezier(.05, .7, .1, 1);
+  --ease-emphasized-accel: cubic-bezier(.3, 0, .8, .15);
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);
+  --dur-short: 150ms;
+  --dur-medium: 280ms;
+  --dur-long: 400ms;
+  --state-hover: .08;
+  --state-focus: .10;
+  --state-pressed: .10;
+
+  /* ---- Legacy names used by the existing screens (now mapped to M3 roles) ---- */
+  --bg: var(--md-surface);
+  --surface: var(--md-surface-container-low);       /* cards, rows, bars       (tone +1) */
+  --surface-2: var(--md-surface-container);         /* pressed / fields / chips (tone +2) */
+  --surface-3: var(--md-surface-container-high);    /* tracks / strong fills    (tone +3) */
+  --text: var(--md-on-surface);
+  --muted: var(--md-on-surface-variant);
+  --border: color-mix(in srgb, var(--md-outline-variant) 55%, var(--md-surface));   /* soft outline: tonal UI needs fewer hard lines */
+  --accent: var(--md-primary);
+  --accent-2: #004b70;
+  --on-accent: var(--md-on-primary);
+  --danger: var(--md-error);
+  --success: #24734f;
+
+  /* M3 uses tone, not shadow, for elevation: shadows are kept only as a faint lift (sheets / menus / dock). */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .06);
+  --shadow: 0 2px 8px rgba(0, 0, 0, .08);
+  --shadow-lg: 0 6px 20px rgba(0, 0, 0, .14);
+
+  --radius-lg: 22px;
+  --radius-md: 16px;
+  --radius-sm: 12px;
+  --content: 1180px;
+  --nav-height: 70px;
+  --font-ui: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-urdu: var(--font-ui);
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --md-primary: #92cdfe;
+  --md-on-primary: #00344f;
+  --md-primary-container: #004b70;
+  --md-on-primary-container: #cce5fe;
+  --md-secondary: #b2c9e0;
+  --md-on-secondary: #1c3344;
+  --md-secondary-container: #33495c;
+  --md-on-secondary-container: #cee5fc;
+  --md-tertiary: #dfc487;
+  --md-on-tertiary: #3c2f00;
+  --md-tertiary-container: #56450d;
+  --md-on-tertiary-container: #fcdfa2;
+  --md-error: #ffb4ab;
+  --md-on-error: #690005;
+  --md-error-container: #93000a;
+  --md-on-error-container: #ffdad6;
+  --md-surface: #0f1418;
+  --md-surface-dim: #0f1418;
+  --md-surface-bright: #353a3e;
+  --md-surface-container-lowest: #090f14;
+  --md-surface-container-low: #181c20;
+  --md-surface-container: #1c2024;
+  --md-surface-container-high: #262a2f;
+  --md-surface-container-highest: #31353a;
+  --md-on-surface: #dee3e9;
+  --md-on-surface-variant: #bdc8d3;
+  --md-outline: #88929c;
+  --md-outline-variant: #3e4851;
+  --md-inverse-surface: #dee3e9;
+  --md-inverse-on-surface: #2d3135;
+  --md-inverse-primary: #046492;
+  --md-scrim: rgba(0, 0, 0, .56);
+
+  --accent-2: #bbdeff;
+  --success: #65c497;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .28);
+  --shadow: 0 2px 8px rgba(0, 0, 0, .34);
+  --shadow-lg: 0 6px 20px rgba(0, 0, 0, .44);
+}

@@ -1,0 +1,19 @@
+v1.16 Step 6g - Landscape: camera-cutout strip stays black
+
+Built on the Step 6f zip. Only native/android/MainActivity.java changed. Web files (HTML/CSS/JS) untouched.
+A new APK build is required (the fix is native, a web-only update will not show it).
+
+Problem: in landscape the app content went under the camera hole / status area on the side.
+
+Fix (main app screen):
+- Landscape: the content area is padded by the cutout width and the strip behind it is painted pure black,
+  so it looks like the screen simply ends there. Works on whichever side the camera is (rotate left or right).
+- The cutout is hidden from the WebView afterwards, so CSS env(safe-area-inset-*) is not added twice.
+- Android 14 and older: the window is also told LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER in landscape,
+  so the system draws the black strip itself. Android 15+ ignores NEVER for apps targeting SDK 35,
+  which is why the padding method is the main one.
+- Portrait: unchanged (no side cutout, nothing is padded).
+- Re-applied on every rotation, including left-landscape to right-landscape.
+
+Not changed: native PDF reader and multi-window screens (they already keep their content out of the cutout).
+Files: native/android/MainActivity.java. ci/build-apk.yml: unchanged.

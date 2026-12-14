@@ -1,0 +1,15 @@
+Maktabah v1.8
+
+Downloads screen (js/features/downloads-screen.js, css/transfers.css)
+- App back arrow works (the click handler looked for the button inside the page, but it lives in the header).
+- "Downloads" heading is now in the header next to the back arrow; the in-page heading and subtitle are removed.
+- Chrome-style flat list: day headers (Today / Yesterday / date), plain rows with thin dividers, tap a row to read,
+  round icon buttons on the right (delete; pause/resume + cancel while downloading; retry + remove when failed).
+- Blinking fixed: the list is updated row by row. Rows that did not change (and their covers) are never rebuilt,
+  and the fade-in animation on every repaint is gone. Progress numbers are patched in place.
+
+Library list view (css/library.css, js/features/library-screen.js)
+- List column can no longer grow wider than the screen (long file names pushed rows and the delete button off screen).
+- Softer cover shadow in rows, tighter text spacing.
+- "Download" source now shows a folder icon and is called "Downloads" (it looked like a button).
+- MuPdfView.java: restored stripped generics in prunePatches (Iterator<Map.Entry<Integer, Patch>>) - fixes compileReleaseJavaWithJavac

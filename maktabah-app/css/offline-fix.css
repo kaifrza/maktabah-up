@@ -1,0 +1,43 @@
+/* Catalogue sync banner (shown while the real book list is loading or could not be reached).
+   The app itself keeps working underneath; this is only a status strip with a retry button. */
+.sync-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0 6px;
+  padding: 9px 14px;
+  border-radius: 16px;
+  font-size: .86rem;
+  font-weight: 700;
+  line-height: 1.6;
+  color: var(--text, inherit);
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface, transparent));
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--border, transparent));
+}
+.sync-banner > i { flex: 0 0 auto; font-size: 1.25rem; color: var(--accent); }
+.sync-banner > span { flex: 1 1 55%; min-width: 0; }
+.sync-banner[data-state="failed"],
+.sync-banner[data-state="stale"] {
+  flex-wrap: wrap;
+  background: color-mix(in srgb, #d9822b 11%, var(--surface, transparent));
+  border-color: color-mix(in srgb, #d9822b 32%, var(--border, transparent));
+}
+.sync-banner[data-state="failed"] > i,
+.sync-banner[data-state="stale"] > i { color: #c46a12; }
+.sync-retry {
+  flex: 0 0 auto;
+  min-height: 44px;
+  margin-inline-start: auto;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 800;
+  color: var(--on-accent, #fff);
+  background: var(--accent);
+  cursor: pointer;
+}
+.sync-retry:active { transform: scale(.96); }
+.sync-spin { animation: sync-spin 1s linear infinite; }
+@keyframes sync-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sync-spin { animation-duration: 3s; } }

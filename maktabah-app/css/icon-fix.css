@@ -1,0 +1,74 @@
+/* Icon size fix (loaded LAST, after perf.css).
+   Problem: icons are 1em wide, and many parents had tiny font-sizes (.8rem-.95rem),
+   so icons rendered at only 12-15px. This file raises every icon to a readable size.
+   To resize any icon later, change only the numbers here. */
+
+/* ---------- Header / round icon buttons (back, more, search toggle, close) ---------- */
+.icon-btn i,
+.topbar .icon-btn i,
+.reader-shell .reader-top .icon-btn i,
+.reader-shell .reader-bottom .icon-btn i { font-size: 1.25rem; }
+
+.class-header-action i,
+.class-header-action .ico { font-size: 1.25rem; }
+.class-search-clear i { font-size: 1.1rem; }
+.detail-back svg { width: 25px; height: 25px; }
+
+/* ---------- Search pill ---------- */
+.search-pill-icon,
+.search-pill-icon .ico { font-size: 1.3rem; }
+.search-pill-clear svg { width: 19px; height: 19px; }
+
+/* ---------- Home ---------- */
+.home-chip i { font-size: 1.05rem; }
+.shelf-more-ring { font-size: 1.1rem; }
+.shelf-more-ring i { font-size: 1.1rem; }
+.cta-btn i,
+.cta-btn .ico { font-size: 1.05rem; }
+.hp-empty .ico { width: 46px; height: 46px; }
+
+
+/* ---------- Empty states ---------- */
+.empty i,
+.contextual-empty > i { font-size: 2.4rem; }
+.fv-find .ico { width: 22px; height: 22px; }
+.fv-empty-ico .ico { width: 48px; height: 48px; }
+.sr-hint-ico .ico,
+.sr-empty-ico .ico { width: 46px; height: 46px; }
+
+/* ---------- Book cards / detail page ---------- */
+.favorite-btn .heart { width: 22px; height: 22px; }
+.detail-favorite .heart,
+.book-detail-page .detail-buttons #fav .heart { width: 24px; height: 24px; }
+.book-detail-page .detail-buttons .btn i { font-size: 1.15rem; }
+.action-note i,
+.book-progress-head i,
+.cached-book-badge i { font-size: 1.05rem; }
+
+/* ---------- Download card, pull-to-refresh, loaders ---------- */
+.download-status-title i { font-size: 1.2rem; }
+.download-status-cancel i { font-size: 1.1rem; }
+.pull-refresh-icon i,
+.catalogue-loader-spinner i { font-size: 1.3rem; }
+
+/* ---------- Reader menus (three-dot menu) ---------- */
+.reader-more-menu button i { font-size: 1.2rem; width: 24px; height: 24px; }
+.reader-shell .reader-more-menu button i { width: 22px; height: 22px; font-size: 1.15rem; }
+.lr-i { width: 25px; height: 25px; }
+.lr-page-err .lr-i { width: 32px; height: 32px; }
+.lr-error .lr-i { width: 44px; height: 44px; }
+
+/* ---------- More / Settings page ---------- */
+.mo-ico { font-size: 1.5rem; }
+.mo-chev { font-size: 1.3rem; }
+.mo-seg-btn .ico { font-size: 1.3rem; }
+.mo-danger .ico,
+.mo-ghost .ico,
+.mo-scanbtn .ico { font-size: 1.3rem; }
+.more-collapse-toggle > span > i { font-size: 1.05rem; }
+.more-info-row > span > i { font-size: 1.15rem; }
+
+/* ---------- Library (files on phone) ---------- */
+.lb-medal { font-size: 1.8rem; }
+.file-glyph { font-size: 2rem; }
+.file-grid .file-glyph { font-size: 2.6rem; }

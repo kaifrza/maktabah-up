@@ -1,0 +1,8 @@
+v1.24: four fixes.
+1. Bottom sheets: the title (and the short text under it, e.g. Multi window) is centred.
+2. Header stopped hiding on scroll after a sheet was opened from a header button: the button kept focus after the sheet closed and
+   header-behavior.js treated "focus inside the header" as "keep it visible". Now only a text field being typed in does that.
+3. Dock ripple now has exactly the size/shape of the active-tab pill (56x26, radius 13, 3px from the top); it used to be 62x32.
+4. Library chips row no longer scrolls vertically (the 48px touch area of each chip made the 40px row scrollable). The row is now
+   48px tall inside (negative margin keeps the layout the same), so the touch area is kept.
+Version label: v1.24.

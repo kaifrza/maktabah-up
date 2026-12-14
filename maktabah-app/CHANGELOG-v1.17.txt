@@ -1,0 +1,17 @@
+v1.17: New brand colour + new Home layout
+BRAND
+- Brand colour changed from green (#176b4d) to sapphire blue. Light primary #046492, dark primary #92cdfe.
+- New Material 3 tonal palette in css/variables.css (primary = sapphire blue, secondary = muted blue-grey, tertiary = warm gold,
+  neutrals tinted blue). Mirrored 1:1 in native/android/res/values/kr_colors.xml and values-night/kr_colors.xml.
+- Every other hard-coded brand green was moved to the new hue: gradients, splash, theme-color/manifest, status bar colours,
+  reader accents, Android native screens (MainActivity, MuDock, MuReaderActivity, MuMultiActivity, MuBookPicker, MuScrollHandle,
+  widget) and the app icon (assets/icons/icon-192.png, icon-512.png).
+- Kept on purpose: success green (--success), the "is-green" decorative variant, annotation highlight colours (MuAnnot.java)
+  and the multi-colour cover/class card tones (book-card.css, cards.css, assets/cards/*).
+HOME (layout "B")
+- Continue Reading is now a hero card (bigger cover, title, author, progress, "Resume" button).
+- New quick chips under it: Favorites, Downloads, Classes.
+- "Recently opened" is a list card (cover, title, author, progress bar) instead of a shelf.
+- Search bar, Recently Added and Your favorites shelves, floating header and floating dock are unchanged.
+Files: css/variables.css, css/home-b.css (new, linked after clean.css in index.html), js/app.js (leadCard, historyRow, renderHome),
+index.html, native/android/res/*, assets/icons/*, plus colour-only edits in the CSS/JS/Java files listed above.
