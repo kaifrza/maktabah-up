@@ -1,0 +1,26 @@
+Maktabah v1.33 — Multi-Window Reader Header Icons & Floating Tray Overlay
+=========================================================================
+
+1. Crisp Multi-Window Header Icons (MuMultiActivity.IconV)
+   - Rebuilt all header & menu vector icons (Back, Side-by-Side Split, Stacked
+     Split, Open Books, Add Book, Tools Tray, Close, More) on a normalized 24×24
+     grid with rounded strokes, zero per-frame allocations, and balanced optical
+     sizing matching the normal reader.
+   - Added an active circular accent pill highlight on the Tools Tray header
+     button when the tray is open.
+   - Refined the header glass capsule and books-count pill border & spacing.
+
+2. Floating Tools Tray Over Books (Normal Reader Parity)
+   - Removed area margin squeezing from MuMultiActivity.layoutArea() so opening,
+     closing, or moving the tools tray (bottom / left / right) floats smoothly
+     OVER the open books with elevation shadow instead of pushing or resizing
+     book panes aside.
+   - Scrub handles still stay clear of the floating bottom tray and flip sides
+     automatically for right-docked trays without shifting PDF pages.
+   - Updated snackbar clearance and elevation so undo prompts never collide with
+     the floating tray.
+
+Files modified:
+  - maktabah-app/native/android/MuMultiActivity.java
+  - maktabah-app/js/features/download-manager.js (BUILD_TAG -> v1.33)
+  - maktabah-app/CHANGELOG-v1.33.txt

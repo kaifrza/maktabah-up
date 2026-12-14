@@ -66,7 +66,7 @@ export default function App() {
                 theme === 'dark' ? 'text-[#DFC487]' : 'text-[#9E7B3B]'
               }`}
             >
-              Live Preview · v1.32
+              Live Preview · v1.33
             </p>
             <h1 className="text-sm font-bold leading-tight">
               Maktabah — {theme === 'light' ? 'Warm Scholarly Paper' : 'Midnight Study Slate'}

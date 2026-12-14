@@ -36,6 +36,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
 import android.widget.BaseAdapter;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -360,10 +361,18 @@ public class MuMultiActivity extends Activity {
 
     private GradientDrawable headerCapsule() {
         GradientDrawable g = new GradientDrawable();
-        g.setColor((sheetBg & 0x00FFFFFF) | (theme == 2 ? 0xF0000000 : 0xF5000000));
+        g.setColor((sheetBg & 0x00FFFFFF) | (theme == 2 ? 0xF2000000 : 0xF6000000));
         g.setCornerRadius(dp(26));
-        g.setStroke(Math.max(1, dp(0.9f)), theme == 2 ? 0x22FFFFFF : 0x1A0F2030);
+        g.setStroke(Math.max(1, dp(1f)), theme == 2 ? 0x24FFFFFF : 0x1D0F2030);
         return g;
+    }
+
+    private RippleDrawable booksPillBg() {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(chipBg);
+        g.setCornerRadius(dp(17));
+        g.setStroke(Math.max(1, dp(0.9f)), theme == 2 ? 0x22FFFFFF : 0x180F2030);
+        return new RippleDrawable(ColorStateList.valueOf((accent & 0x00FFFFFF) | 0x44000000), g, round(0xFFFFFFFF, 17));
     }
 
     private RippleDrawable ripple(int color, int radiusDp) {
@@ -430,22 +439,23 @@ public class MuMultiActivity extends Activity {
         booksPill = new LinearLayout(this);
         booksPill.setOrientation(LinearLayout.HORIZONTAL);
         booksPill.setGravity(Gravity.CENTER);
-        booksPill.setPadding(dp(10), 0, dp(12), 0);
-        booksPill.setBackground(ripple(chipBg, 17));
+        booksPill.setPadding(dp(10), 0, dp(11), 0);
+        booksPill.setBackground(booksPillBg());
         booksPill.setClickable(true);
         booksPill.setContentDescription(s("books"));
         IconV bi = new IconV(this, IconV.BOOKS, fg);
         bi.setClickable(false);
         bi.plain();
         booksIcon = bi;
-        booksPill.addView(bi, new LinearLayout.LayoutParams(dp(22), dp(22)));
+        booksPill.addView(bi, new LinearLayout.LayoutParams(dp(20), dp(20)));
         pillCount = text("0", 13f, true, fg);
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
-        plp.setMarginStart(dp(4));
+        plp.setMarginStart(dp(5));
         booksPill.addView(pillCount, plp);
         booksPill.setOnClickListener(v -> showBooksMenu(false));
         installScrub();
         LinearLayout.LayoutParams blp0 = new LinearLayout.LayoutParams(-2, dp(34));
+        blp0.setMarginStart(dp(2));
         blp0.setMarginEnd(dp(4));
         top.addView(booksPill, blp0);
         addBtn = new IconV(this, IconV.PLUS, accent);
@@ -484,10 +494,14 @@ public class MuMultiActivity extends Activity {
         }, key -> s(key));
         dock.enableMark(s("book_marks"));
         dock.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        dock.setElevation(dp(12));
         dock.setVisibility(View.GONE);
         root.addView(dock, new FrameLayout.LayoutParams(-1, dp(58), Gravity.BOTTOM));
+        dock.overlayView().setElevation(dp(16));
         root.addView(dock.overlayView(), new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
-        dock.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, orr, ob) -> { if (bt - t != ob - ot || r - l != orr - ol) layoutArea(); });
+        dock.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, orr, ob) -> {
+            if (bt - t != ob - ot || r - l != orr - ol) { layoutOverlay(); updatePaneInsets(); }
+        });
         dock.restyle(sheetBg, fg, sub, chipBg, accent);
         dock.setThemeIdx(theme);
         applyTraySide();
@@ -719,7 +733,7 @@ public class MuMultiActivity extends Activity {
         boolean opened;
         LinearLayout box;
         TextView msg, copyChip;
-        int iT, iH, iL, iR;             // overlap with notch/status bar (iT) and floating header for handle (iH)
+        int iT, iH, iB, iL, iR;         // notch/status bar (iT), header/bottom-tray handle clearance (iH, iB), side cutouts (iL, iR)
         MuPdfView view;
         FrameLayout holder;
         MuScrollHandle handle;
@@ -857,12 +871,12 @@ public class MuMultiActivity extends Activity {
             }
         }
 
-        void applyInsets(int t, int hTop, int l, int r) {
-            if (t == iT && hTop == iH && l == iL && r == iR) return;
-            iT = t; iH = hTop; iL = l; iR = r;
+        void applyInsets(int t, int hTop, int hBot, int l, int r) {
+            if (t == iT && hTop == iH && hBot == iB && l == iL && r == iR) return;
+            iT = t; iH = hTop; iB = hBot; iL = l; iR = r;
             view.setTopPad(t);
             boolean onLeft = traySide == 2;
-            handle.setInsets(dp(4) + hTop, dp(6));
+            handle.setInsets(dp(4) + hTop, dp(6) + hBot);
             handleLp.leftMargin = onLeft ? l : 0;
             handleLp.rightMargin = onLeft ? 0 : r;
             handle.setLayoutParams(handleLp);
@@ -1113,11 +1127,16 @@ public class MuMultiActivity extends Activity {
         FrameLayout.LayoutParams lp = traySide == 0 ? new FrameLayout.LayoutParams(-1, dp(58), Gravity.BOTTOM)
                 : new FrameLayout.LayoutParams(dp(64), -1, traySide == 1 ? Gravity.LEFT : Gravity.RIGHT);
         dock.setLayoutParams(lp);
+        dock.setElevation(dp(12));
         applyDockPadding();
         dock.animate().cancel();
         dock.setTranslationX(0f);
         dock.setTranslationY(0f);
-        if (trayOpen) dock.setAlpha(1f);
+        if (trayOpen) {
+            dock.setAlpha(1f);
+            dock.bringToFront();
+            dock.overlayView().bringToFront();
+        }
         applyHandleSides();
         layoutArea();
         layoutOverlay();
@@ -1136,39 +1155,38 @@ public class MuMultiActivity extends Activity {
         updatePaneInsets();
     }
 
-    /** Each pane learns status bar / notch clearance; scrub handle reaches status bar when reading and clears floating topBar when bars are shown. */
+    /** Each pane learns status bar / notch clearance; scrub handle reaches status bar when reading and clears floating header/bottom tray without shifting pages. */
     private void updatePaneInsets() {
         if (area == null || root == null) return;
-        int rw = root.getWidth();
+        int rw = root.getWidth(), rh = root.getHeight();
         if (rw <= 0) return;
         int ax = area.getLeft(), ay = area.getTop();
         int topEdge = barsShown ? insT : cutTop;
         int handleEdge = barsShown ? (insT + dp(62)) : cutTop;
+        int dockH = dock != null && dock.getHeight() > 0 ? dock.getHeight() : dp(58);
+        int bottomEdge = (trayOpen && traySide == 0 && rh > 0)
+                ? (rh - botInset - dp(10) - dockH - dp(6))
+                : rh;
         for (Pane p : panes) {
             if (p.box.getVisibility() != View.VISIBLE || p.box.getWidth() <= 0) continue;
             int paneTop = ay + p.box.getTop();
+            int paneBottom = ay + p.box.getBottom();
             int t = Math.max(0, topEdge - paneTop);
             int hTop = Math.max(0, handleEdge - paneTop);
+            int hBot = (trayOpen && traySide == 0 && rh > 0) ? Math.max(0, paneBottom - bottomEdge) : 0;
             int l = Math.max(0, cutL - (ax + p.box.getLeft()));
             int r = Math.max(0, cutR - (rw - (ax + p.box.getRight())));
-            p.applyInsets(t, hTop, l, r);
+            p.applyInsets(t, hTop, hBot, l, r);
         }
     }
 
+    /** Books always stay full-bleed inside system-bar insets; the tools tray floats cleanly over panes like the normal reader. */
     private void layoutArea() {
         if (area == null) return;
-        quietHandles();
-        boolean on = trayOpen && dock != null && dock.getVisibility() == View.VISIBLE;
         int l = areaL, r = areaR, b = botInset, t = 0;
-        if (on) {
-            if (traySide == 0) b = botInset + dp(10) + (dock.getHeight() > 0 ? dock.getHeight() : dp(58)) + dp(6);
-            else {
-                int w = (traySide == 1 ? insL : insR) + dp(8) + (dock.getWidth() > 0 ? dock.getWidth() : dock.stripWidth()) + dp(6);
-                if (traySide == 1) l = w; else r = w;
-            }
-        }
         LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) area.getLayoutParams();
         if (lp.leftMargin != l || lp.rightMargin != r || lp.bottomMargin != b || lp.topMargin != t) {
+            quietHandles();
             lp.leftMargin = l; lp.rightMargin = r; lp.bottomMargin = b; lp.topMargin = t;
             area.setLayoutParams(lp);
         }
@@ -1183,21 +1201,29 @@ public class MuMultiActivity extends Activity {
         if (open) {
             dock.setThemeIdx(theme);
             dock.restyle(sheetBg, fg, sub, chipBg, accent);
+            dock.setElevation(dp(12));
             updateUndo();
             updateMarkState();
             dock.setAlpha(0f);
             dock.setTranslationX(trayShiftX());
             dock.setTranslationY(trayShiftY());
             dock.setVisibility(View.VISIBLE);
-            dock.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(animate ? 180 : 0).start();
+            dock.bringToFront();
+            dock.overlayView().bringToFront();
+            dock.animate().alpha(1f).translationX(0f).translationY(0f)
+                    .setInterpolator(new DecelerateInterpolator(1.6f))
+                    .setDuration(animate ? 190 : 0).start();
         } else {
             if (master.active()) selectTool(MuInk.OFF);
             dock.dismissOverlays();
-            dock.animate().alpha(0f).translationX(trayShiftX()).translationY(trayShiftY()).setDuration(animate ? 150 : 0)
+            dock.animate().alpha(0f).translationX(trayShiftX()).translationY(trayShiftY())
+                    .setInterpolator(new DecelerateInterpolator(1.4f))
+                    .setDuration(animate ? 150 : 0)
                     .withEndAction(() -> { if (!trayOpen) dock.setVisibility(View.GONE); }).start();
         }
         trayBtn.setColor(open ? accent : fg);
-        layoutArea();
+        trayBtn.setActive(open);
+        updatePaneInsets();
         layoutOverlay();
         applyWindowColors();
     }
@@ -1279,8 +1305,9 @@ public class MuMultiActivity extends Activity {
         booksIcon.setColor(fg);
         addBtn.setColor(accent);
         trayBtn.setColor(trayOpen ? accent : fg);
+        trayBtn.setActive(trayOpen);
         pillCount.setTextColor(fg);
-        booksPill.setBackground(ripple(chipBg, 17));
+        booksPill.setBackground(booksPillBg());
         area.restyle();
         for (Pane p : panes) p.restyle();
         applyWindowColors();
@@ -1812,9 +1839,10 @@ public class MuMultiActivity extends Activity {
         }
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         boolean bottomTray = trayOpen && traySide == 0;
-        lp.bottomMargin = bottomTray && dock.getHeight() > 0 ? dock.getHeight() + dp(16) : botInset + dp(24);
-        lp.leftMargin = dp(16) + (trayOpen && traySide == 1 && dock.getWidth() > 0 ? dock.getWidth() : 0);
-        lp.rightMargin = dp(16) + (trayOpen && traySide == 2 && dock.getWidth() > 0 ? dock.getWidth() : 0);
+        lp.bottomMargin = bottomTray ? botInset + dp(10) + (dock.getHeight() > 0 ? dock.getHeight() : dp(58)) + dp(10) : botInset + dp(24);
+        lp.leftMargin = dp(16) + (trayOpen && traySide == 1 && dock.getWidth() > 0 ? dock.getWidth() + dp(8) : 0);
+        lp.rightMargin = dp(16) + (trayOpen && traySide == 2 && dock.getWidth() > 0 ? dock.getWidth() + dp(8) : 0);
+        sv.setElevation(dp(14));
         sv.setAlpha(0f);
         sv.setTranslationY(dp(12));
         root.addView(sv, lp);
@@ -2524,22 +2552,35 @@ public class MuMultiActivity extends Activity {
 
     private static float clampRatio(float v) { return Math.max(.2f, Math.min(.8f, Float.isNaN(v) ? .5f : v)); }
 
-    // ------------------------------------------------------------------ tiny line icons
+    // ------------------------------------------------------------------ crisp 24x24 vector icons
     static final class IconV extends View {
         static final int BACK = 0, PLUS = 1, CLOSE = 2, MORE = 3, LAYOUT_STACK = 4, LAYOUT_SIDE = 5, BOOKS = 6, TRAY = 7, MORE_H = 8;
         private int type;
+        private int baseColor;
+        private boolean fx = true;
+        private boolean active;
+        private final float density;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fillP = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ringP = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
+        private final RectF rf = new RectF();
 
         IconV(Context c, int type, int color) {
             super(c);
             this.type = type;
-            float d = c.getResources().getDisplayMetrics().density;
+            this.baseColor = color;
+            this.density = c.getResources().getDisplayMetrics().density;
             p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(2f * d);
+            p.setStrokeWidth(1.85f * density);
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND);
             p.setColor(color);
+            fillP.setStyle(Paint.Style.FILL);
+            fillP.setColor(color);
+            ringP.setStyle(Paint.Style.STROKE);
+            ringP.setStrokeWidth(1.1f * density);
+            ringP.setColor(color);
             setClickable(true);
             setFocusable(true);
             applyRipple(color);
@@ -2548,14 +2589,24 @@ public class MuMultiActivity extends Activity {
         private void applyRipple(int color) { setBackground(MuFx.ovalRipple(color)); }
 
         void setColor(int color) {
+            baseColor = color;
             p.setColor(color);
+            fillP.setColor(color);
+            ringP.setColor(color);
             if (fx) applyRipple(color);
             invalidate();
         }
 
-        private boolean fx = true;
+        void setActive(boolean on) {
+            if (active != on) { active = on; invalidate(); }
+        }
 
-        void plain() { fx = false; setBackground(null); setClickable(false); }
+        void plain() {
+            fx = false;
+            p.setStrokeWidth(1.6f * density);
+            setBackground(null);
+            setClickable(false);
+        }
 
         @Override
         public void setPressed(boolean pressed) {
@@ -2566,58 +2617,120 @@ public class MuMultiActivity extends Activity {
 
         void setType(int t) { if (t != type) { type = t; invalidate(); } }
 
+        private int withAlpha(int alpha) {
+            return (baseColor & 0x00FFFFFF) | ((alpha & 0xFF) << 24);
+        }
+
         @Override
         protected void onDraw(Canvas cv) {
             float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
-            float u = Math.min(w, h) * .2f;
+            float minDim = Math.min(w, h);
+            if (minDim <= 0f) return;
+
+            if (active && fx) {
+                float bgR = minDim * 0.41f;
+                fillP.setColor(withAlpha(32));
+                cv.drawCircle(cx, cy, bgR, fillP);
+                ringP.setColor(withAlpha(68));
+                cv.drawCircle(cx, cy, bgR - 0.55f * density, ringP);
+            }
+
+            float box = minDim * (fx ? 0.52f : 0.88f);
+            float ox = cx - box / 2f, oy = cy - box / 2f, s = box / 24f;
             path.reset();
+
             switch (type) {
                 case BACK:
+                    cv.save();
                     if (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) cv.scale(-1f, 1f, cx, cy);
-                    path.moveTo(cx + u * .5f, cy - u); path.lineTo(cx - u * .6f, cy); path.lineTo(cx + u * .5f, cy + u);
+                    path.moveTo(ox + 15.2f * s, oy + 5.2f * s);
+                    path.lineTo(ox + 8.4f * s, oy + 12f * s);
+                    path.lineTo(ox + 15.2f * s, oy + 18.8f * s);
                     cv.drawPath(path, p);
+                    cv.restore();
                     break;
                 case PLUS:
-                    cv.drawLine(cx - u, cy, cx + u, cy, p);
-                    cv.drawLine(cx, cy - u, cx, cy + u, p);
+                    fillP.setColor(withAlpha(26));
+                    cv.drawCircle(cx, cy, 8.8f * s, fillP);
+                    cv.drawCircle(cx, cy, 8.8f * s, p);
+                    cv.drawLine(ox + 8.5f * s, oy + 12f * s, ox + 15.5f * s, oy + 12f * s, p);
+                    cv.drawLine(ox + 12f * s, oy + 8.5f * s, ox + 12f * s, oy + 15.5f * s, p);
                     break;
                 case CLOSE:
-                    cv.drawLine(cx - u * .8f, cy - u * .8f, cx + u * .8f, cy + u * .8f, p);
-                    cv.drawLine(cx + u * .8f, cy - u * .8f, cx - u * .8f, cy + u * .8f, p);
+                    cv.drawLine(ox + 6.4f * s, oy + 6.4f * s, ox + 17.6f * s, oy + 17.6f * s, p);
+                    cv.drawLine(ox + 17.6f * s, oy + 6.4f * s, ox + 6.4f * s, oy + 17.6f * s, p);
                     break;
                 case MORE: {
-                    Paint.Style old = p.getStyle();
-                    p.setStyle(Paint.Style.FILL);
-                    float r = u * .26f;
-                    cv.drawCircle(cx, cy - u * .85f, r, p); cv.drawCircle(cx, cy, r, p); cv.drawCircle(cx, cy + u * .85f, r, p);
-                    p.setStyle(old);
+                    fillP.setColor(baseColor);
+                    float r = 1.6f * s;
+                    cv.drawCircle(cx, oy + 6.2f * s, r, fillP);
+                    cv.drawCircle(cx, oy + 12f * s, r, fillP);
+                    cv.drawCircle(cx, oy + 17.8f * s, r, fillP);
                     break;
                 }
                 case MORE_H: {
-                    Paint.Style old = p.getStyle();
-                    p.setStyle(Paint.Style.FILL);
-                    float r = Math.max(1.5f, h * .09f), gap = r * 3.6f;
-                    cv.drawCircle(cx - gap, cy, r, p); cv.drawCircle(cx, cy, r, p); cv.drawCircle(cx + gap, cy, r, p);
-                    p.setStyle(old);
+                    fillP.setColor(baseColor);
+                    float r = 1.6f * s;
+                    cv.drawCircle(ox + 6.2f * s, cy, r, fillP);
+                    cv.drawCircle(ox + 12f * s, cy, r, fillP);
+                    cv.drawCircle(ox + 17.8f * s, cy, r, fillP);
                     break;
                 }
-                case TRAY:
-                    cv.drawRoundRect(new RectF(cx - u * 1.05f, cy - u * 1.15f, cx + u * 1.05f, cy + u * 1.15f), u * .45f, u * .45f, p);
-                    cv.drawLine(cx - u * 1.05f, cy + u * .25f, cx + u * 1.05f, cy + u * .25f, p);
-                    cv.drawPoint(cx - u * .45f, cy + u * .7f, p); cv.drawPoint(cx, cy + u * .7f, p); cv.drawPoint(cx + u * .45f, cy + u * .7f, p);
+                case TRAY: {
+                    // Bottom dock band subtle tint inside tray frame
+                    rf.set(ox + 3.4f * s, oy + 13.8f * s, ox + 20.6f * s, oy + 19.2f * s);
+                    fillP.setColor(withAlpha(active ? 54 : 32));
+                    cv.drawRoundRect(rf, 2.4f * s, 2.4f * s, fillP);
+                    // Crisp outer rounded frame
+                    rf.set(ox + 2.8f * s, oy + 4.2f * s, ox + 21.2f * s, oy + 19.8f * s);
+                    cv.drawRoundRect(rf, 3.8f * s, 3.8f * s, p);
+                    // Tray divider line
+                    cv.drawLine(ox + 3.2f * s, oy + 13.6f * s, ox + 20.8f * s, oy + 13.6f * s, p);
+                    // Three crisp tool dots inside the tray bar
+                    fillP.setColor(baseColor);
+                    float dr = 1.15f * s;
+                    cv.drawCircle(ox + 8.1f * s, oy + 16.7f * s, dr, fillP);
+                    cv.drawCircle(ox + 12f * s, oy + 16.7f * s, dr, fillP);
+                    cv.drawCircle(ox + 15.9f * s, oy + 16.7f * s, dr, fillP);
                     break;
-                case BOOKS:
-                    cv.drawRoundRect(new RectF(cx - u * 1.1f, cy - u * 1.15f, cx + u * .35f, cy + u * .45f), u * .3f, u * .3f, p);
-                    cv.drawRoundRect(new RectF(cx - u * .35f, cy - u * .45f, cx + u * 1.1f, cy + u * 1.15f), u * .3f, u * .3f, p);
+                }
+                case BOOKS: {
+                    // Symmetrical scholarly open book matching Maktabah's icon language
+                    path.moveTo(ox + 2.6f * s, oy + 6.2f * s);
+                    path.cubicTo(ox + 5.6f * s, oy + 5.3f * s, ox + 9.4f * s, oy + 5.8f * s, ox + 12f * s, oy + 7.7f * s);
+                    path.cubicTo(ox + 14.6f * s, oy + 5.8f * s, ox + 18.4f * s, oy + 5.3f * s, ox + 21.4f * s, oy + 6.2f * s);
+                    path.lineTo(ox + 21.4f * s, oy + 17.8f * s);
+                    path.cubicTo(ox + 18.4f * s, oy + 17.0f * s, ox + 14.6f * s, oy + 17.4f * s, ox + 12f * s, oy + 19.2f * s);
+                    path.cubicTo(ox + 9.4f * s, oy + 17.4f * s, ox + 5.6f * s, oy + 17.0f * s, ox + 2.6f * s, oy + 17.8f * s);
+                    path.close();
+                    fillP.setColor(withAlpha(22));
+                    cv.drawPath(path, fillP);
+                    cv.drawPath(path, p);
+                    cv.drawLine(ox + 12f * s, oy + 7.7f * s, ox + 12f * s, oy + 19.0f * s, p);
                     break;
-                case LAYOUT_SIDE:
-                    cv.drawRoundRect(new RectF(cx - u * 1.2f, cy - u, cx + u * 1.2f, cy + u), u * .4f, u * .4f, p);
-                    cv.drawLine(cx, cy - u, cx, cy + u, p);
+                }
+                case LAYOUT_SIDE: {
+                    // Two distinct side-by-side rounded split panes with soft left-pane tint
+                    float rr = 2.3f * s;
+                    rf.set(ox + 2.8f * s, oy + 4.0f * s, ox + 10.6f * s, oy + 20.0f * s);
+                    fillP.setColor(withAlpha(28));
+                    cv.drawRoundRect(rf, rr, rr, fillP);
+                    cv.drawRoundRect(rf, rr, rr, p);
+                    rf.set(ox + 13.4f * s, oy + 4.0f * s, ox + 21.2f * s, oy + 20.0f * s);
+                    cv.drawRoundRect(rf, rr, rr, p);
                     break;
-                default:
-                    cv.drawRoundRect(new RectF(cx - u * 1.2f, cy - u, cx + u * 1.2f, cy + u), u * .4f, u * .4f, p);
-                    cv.drawLine(cx - u * 1.2f, cy, cx + u * 1.2f, cy, p);
+                }
+                default: {
+                    // LAYOUT_STACK: two distinct stacked rounded panes with soft top-pane tint
+                    float rr = 2.3f * s;
+                    rf.set(ox + 3.4f * s, oy + 3.0f * s, ox + 20.6f * s, oy + 10.6f * s);
+                    fillP.setColor(withAlpha(28));
+                    cv.drawRoundRect(rf, rr, rr, fillP);
+                    cv.drawRoundRect(rf, rr, rr, p);
+                    rf.set(ox + 3.4f * s, oy + 13.4f * s, ox + 20.6f * s, oy + 21.0f * s);
+                    cv.drawRoundRect(rf, rr, rr, p);
                     break;
+                }
             }
         }
     }
