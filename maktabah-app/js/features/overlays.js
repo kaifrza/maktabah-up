@@ -203,10 +203,6 @@ function swipeable(t) {
 export function showToast(message, opts = {}) {
   const text = String(message ?? "");
   const action = opts.action && opts.action.label ? opts.action : null;
-  if (!action && window.__krNativeLibraryActive && typeof window.__krNativeLibToast === "function") {
-    try { window.__krNativeLibToast(text); } catch {}
-    return { dismiss: () => {} };
-  }
   const now = Date.now();
   // The same message repeated quickly just restarts the timer.
   if (cur && !cur.gone && !action && !cur.action && text === lastMsg && now - lastAt < 1500) {

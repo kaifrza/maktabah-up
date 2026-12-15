@@ -8,8 +8,7 @@ import {
   totalBytes,
   progressInfo,
   buildSources,
-  filterAndSort,
-  buildNativeLibraryPayload
+  filterAndSort
 } from "./library-model.js";
 
 test("sourceOf classifies device paths accurately", () => {
@@ -82,92 +81,4 @@ test("progressInfo, formatBytes and totalBytes compute accurate metrics", () => 
   assert.equal(pLow.pct, 3);
   const pDone = progressInfo({ kind: "kr", id: "y", pages: 100 }, { y: { page: 99, totalPages: 100 } });
   assert.equal(pDone.done, true);
-});
-
-test("buildNativeLibraryPayload deduplicates device PDFs, resolves i18n titles, and packs progress/history", () => {
-  const downloads = [
-    { bookId: "b1", downloadId: 42, filename: "Seerat.pdf", title: "سیرت", titleEn: "Seerat", author: "مولانا", authorEn: "Maulana", size: 5000, savedAt: 1700000000000 },
-    { bookId: "b2", downloadId: null, filename: "Fiqh.pdf", title: "فقہ", size: 2000, savedAt: 1700000005000 }
-  ];
-  const deviceFiles = [
-    { path: "/storage/emulated/0/Download/Maktabah/seerat.pdf", name: "seerat.pdf", size: 5000, modified: 1700000000000 }, // duplicate of b1
-    { path: "/storage/emulated/0/WhatsApp/Media/WhatsApp Documents/Notes.PDF", name: "Notes.PDF", size: 1200, modified: 1700000010000 }
-  ];
-  const books = [
-    { id: "b1", title: "سیرت النبی", titleEn: "Seerat un Nabi", author: "شبلی نعمانی", authorEn: "Shibli Nomani", cover: "https://example.com/c.jpg", pages: 320 }
-  ];
-  const progressMap = {
-    b1: { page: 160, totalPages: 320, updatedAt: "2026-12-15T08:00:00Z" },
-    "file:/storage/emulated/0/WhatsApp/Media/WhatsApp Documents/Notes.PDF": { page: 12, totalPages: 12, updatedAt: "2026-12-15T09:00:00Z" }
-  };
-  const history = ["file:/storage/emulated/0/WhatsApp/Media/WhatsApp Documents/Notes.PDF", "b1"];
-  const pagesMap = { "/storage/emulated/0/WhatsApp/Media/WhatsApp Documents/Notes.PDF|1200|1700000010000": 12 };
-
-  const enPayload = buildNativeLibraryPayload({
-    theme: "dark",
-    lang: "en",
-    view: "grid",
-    sort: "recent",
-    granted: true,
-    known: true,
-    downloads,
-    deviceFiles,
-    books,
-    progressMap,
-    history,
-    pagesMap,
-    activeDownloads: 2,
-    failedDownloads: 1,
-    multiSupported: true,
-    mwTitles: ["Seerat", ""]
-  });
-
-  assert.equal(enPayload.theme, "dark");
-  assert.equal(enPayload.lang, "en");
-  assert.equal(enPayload.view, "grid");
-  assert.equal(enPayload.sort, "recent");
-  assert.equal(enPayload.activeDownloads, 2);
-  assert.equal(enPayload.failedDownloads, 1);
-  assert.deepEqual(enPayload.mwTitles, ["Seerat"]);
-  assert.equal(enPayload.items.length, 3); // duplicate seerat.pdf skipped!
-
-  const b1 = enPayload.items.find(x => x.id === "b1");
-  assert.equal(b1.title, "Seerat un Nabi");
-  assert.equal(b1.author, "Shibli Nomani");
-  assert.equal(b1.downloadId, 42);
-  assert.equal(b1.pages, 320);
-  assert.equal(b1.prStarted, true);
-  assert.equal(b1.prDone, false);
-  assert.equal(b1.prPct, 50);
-  assert.equal(b1.histRank, 1);
-
-  const b2 = enPayload.items.find(x => x.id === "b2");
-  assert.equal(b2.downloadId, -1);
-  assert.equal(b2.title, "فقہ"); // falls back cleanly when titleEn missing
-  assert.equal(b2.histRank, 2147483647);
-
-  const dev = enPayload.items.find(x => x.kind === "dev");
-  assert.equal(dev.title, "Notes"); // strips .PDF case-insensitively
-  assert.equal(dev.src, "whatsapp");
-  assert.equal(dev.pages, 12);
-  assert.equal(dev.prDone, true);
-  assert.equal(dev.histRank, 0);
-
-  // Urdu titles + granted=false excludes device files
-  const urPayload = buildNativeLibraryPayload({
-    theme: "invalid",
-    lang: "ur",
-    view: "bad",
-    sort: "bad",
-    granted: false,
-    downloads,
-    deviceFiles,
-    books
-  });
-  assert.equal(urPayload.theme, "light");
-  assert.equal(urPayload.view, "editorial");
-  assert.equal(urPayload.sort, "date");
-  assert.equal(urPayload.items.length, 2);
-  assert.equal(urPayload.items[0].title, "سیرت النبی");
-  assert.doesNotThrow(() => JSON.stringify(enPayload));
 });

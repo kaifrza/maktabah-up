@@ -19,7 +19,7 @@ export function syncNativePtr(route){
     if(held) return;
     const plugin = getNativePlugin();
     if(!plugin || typeof plugin.setPullRefresh !== "function") return;
-    const blocked = Boolean(window.__krNativeLibraryActive) || document.querySelector("[data-kr-overlay], .class-search-panel.is-open, .lr-sheet-wrap.open");
+    const blocked = document.querySelector("[data-kr-overlay], .class-search-panel.is-open, .lr-sheet-wrap.open");
     // Search: only while results are on screen (the start screen with recent searches has nothing to refresh).
     const searchIdle = route === "search" && !document.querySelector(".sr-screen #libPanel");
     const enabled = ROUTES.has(route) && !blocked && !searchIdle;

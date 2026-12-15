@@ -1,4 +1,4 @@
-// Library screen (v1.36 — Native Android RecyclerView Library + Web Fallback).
+// Library screen (v1.35 — Telegram-Inspired Filter Chips + Single-Tap View Cycle + Per-Cover Shimmer Skeletons).
 // Books downloaded from this app + every PDF found on the phone.
 // Files are read straight from storage; nothing is copied into app storage.
 import { getDownloads, getDownloadRecord, removeDownloadRecord } from "./downloads-store.js";
@@ -11,9 +11,8 @@ import { multiSupported, openMulti, multiSessionTitles, syncMultiCatalog } from 
 import { downloadManager } from "./download-manager.js";
 import { getEndedDownloads } from "./downloads-store.js";
 import { openSheet } from "./overlays.js";
-import { haptic, hapticsEnabled, getHapticLevel, HAPTIC_LEVELS } from "../utils/haptics.js";
-import { holdNativePtr, syncNativePtr } from "./native-ptr.js";
-import { readRoute } from "../router.js";
+import { haptic } from "../utils/haptics.js";
+import { holdNativePtr } from "./native-ptr.js";
 import {
   sourceOf,
   normalizeView,
@@ -22,8 +21,7 @@ import {
   totalBytes,
   progressInfo,
   buildSources,
-  filterAndSort,
-  buildNativeLibraryPayload
+  filterAndSort
 } from "./library-model.js";
 
 const PAGE = 60;
@@ -98,296 +96,8 @@ function formatDate(ts, ur) {
 
 const VIEW_ICON = { editorial: "grid2", grid: "grid", list: "list" };
 
-function currentThemeMode() {
-  try { return document.documentElement.dataset.theme === "dark" ? "dark" : "light"; } catch { return "light"; }
-}
-
-function activeDownloadCount() {
-  return downloadManager.getActiveJobs().filter(j => ["preparing", "downloading", "completing", "paused", "cancelling"].includes(j.state)).length;
-}
-
-function renderNativeLibrary(d, plugin) {
-  const { lang, shell, books, navigate, downloadBookPdf } = d;
-  const ur = lang === "ur";
-  const T = ur ? {
-    title: "لائبریری",
-    deleted: "کتاب حذف ہوگئی۔",
-    mwFail: "ملٹی ونڈو نہیں کھل سکی۔"
-  } : {
-    title: "Library",
-    deleted: "Book deleted.",
-    mwFail: "Could not open multi window."
-  };
-
-  // Mount minimal shell behind native view so route DOM & bottom-nav state remain consistent
-  const page = shell(T.title, `<section class="lib-page"></section>`, "downloads", { actions: "" });
-  page.classList.add("library-page");
-
-  const state = {
-    query: remembered.query,
-    sort: ["date", "recent", "name", "size"].includes(remembered.sort) ? remembered.sort : "date",
-    src: remembered.src || "all",
-    view: readView(),
-    granted: accessState() === true,
-    known: accessState() !== null,
-    scanning: scanInfo().scanning,
-    scanError: scanInfo().failed,
-    hasScanned: Boolean(scanInfo().at),
-    files: cachedFiles(),
-    mwTitles: [],
-    destroyed: false
-  };
-
-  const remember = () => {
-    remembered.sort = state.sort;
-    remembered.query = state.query;
-    remembered.src = state.src;
-  };
-
-  function makePayload(extra = {}) {
-    const lv = HAPTIC_LEVELS[getHapticLevel()] || HAPTIC_LEVELS[1];
-    return buildNativeLibraryPayload({
-      theme: currentThemeMode(),
-      lang: ur ? "ur" : "en",
-      view: state.view,
-      sort: state.sort,
-      src: state.src,
-      query: state.query,
-      granted: state.granted,
-      known: state.known,
-      scanning: state.scanning,
-      scanError: state.scanError,
-      hasScanned: state.hasScanned,
-      finishRefresh: Boolean(extra.finishRefresh),
-      activeDownloads: activeDownloadCount(),
-      failedDownloads: getEndedDownloads().length,
-      multiSupported: multiSupported(),
-      mwTitles: state.mwTitles,
-      hapticsEnabled: hapticsEnabled(),
-      hapticDur: lv.dur,
-      hapticAmp: lv.amp,
-      downloads: getDownloads(),
-      deviceFiles: state.files,
-      books: books(),
-      progressMap: getProgress(),
-      history: getHistory(),
-      pagesMap: loadPages()
-    });
-  }
-
-  let updateQueued = 0;
-  function pushUpdate(extra = {}) {
-    if (state.destroyed) return;
-    if (extra.finishRefresh) {
-      clearTimeout(updateQueued);
-      updateQueued = 0;
-      plugin.updateNativeLibrary(makePayload(extra)).catch(() => {});
-      return;
-    }
-    if (updateQueued) return;
-    updateQueued = setTimeout(() => {
-      updateQueued = 0;
-      if (state.destroyed) return;
-      plugin.updateNativeLibrary(makePayload()).catch(() => {});
-    }, 32);
-  }
-
-  function nativeToast(msg) {
-    if (!msg) return;
-    try { plugin.showNativeLibraryToast({ message: String(msg) }).catch(() => {}); } catch {}
-  }
-
-  window.__krNativeLibraryActive = true;
-  window.__krNativeLibToast = nativeToast;
-  syncNativePtr("downloads");
-
-  window.__krLibEvent = (event, payload = {}) => {
-    if (state.destroyed) return;
-    switch (event) {
-      case "openBook":
-        if (payload.kind === "kr" && payload.id) {
-          navigate("local", { book: String(payload.id) });
-        } else if (payload.path) {
-          navigate("local", { path: String(payload.path), name: String(payload.name || "") });
-        }
-        break;
-      case "redownload": {
-        const id = String(payload.id || "");
-        const b = books().find(x => x.id === id);
-        if (!b) {
-          removeDownloadRecord(id);
-          pushUpdate();
-          return;
-        }
-        downloadBookPdf(b);
-        break;
-      }
-      case "deleteBook": {
-        const id = String(payload.id || "");
-        const rec = getDownloadRecord(id);
-        Promise.resolve(rec ? plugin.deleteDownload({ id: rec.downloadId }).catch(() => {}) : null).finally(() => {
-          removeDownloadRecord(id);
-          if (!state.destroyed) {
-            nativeToast(T.deleted);
-            pushUpdate();
-          }
-        });
-        break;
-      }
-      case "navigate": {
-        const route = String(payload.route || "");
-        if (route) navigate(route);
-        break;
-      }
-      case "openMulti": {
-        const mode = payload.mode === "resume" ? "resume" : "new";
-        Promise.resolve(openMulti(mode)).then(ok => {
-          if (!ok && !state.destroyed) nativeToast(T.mwFail);
-        }).catch(() => {
-          if (!state.destroyed) nativeToast(T.mwFail);
-        });
-        break;
-      }
-      case "requestAccess":
-        plugin.requestStorageAccess().catch(() => {});
-        break;
-      case "scan":
-        runScan();
-        break;
-      case "refresh":
-        Promise.resolve(runScan()).catch(() => {}).finally(() => {
-          if (!state.destroyed) pushUpdate({ finishRefresh: true });
-        });
-        break;
-      case "stateChanged":
-        if (payload.view) { state.view = normalizeView(payload.view); saveView(state.view); }
-        if (payload.sort && ["date", "recent", "name", "size"].includes(payload.sort)) state.sort = payload.sort;
-        if (typeof payload.src === "string") state.src = payload.src || "all";
-        if (typeof payload.query === "string") state.query = payload.query;
-        remember();
-        break;
-      case "pagesDiscovered":
-        if (payload.key && Number(payload.pages) > 0) {
-          rememberPages(String(payload.key), Number(payload.pages));
-        }
-        break;
-      case "back":
-        navigate("home", {}, { replace: true });
-        break;
-      default:
-        break;
-    }
-  };
-
-  let dlTick = 0;
-  const offDl = downloadManager.subscribe(() => {
-    if (state.destroyed || dlTick) return;
-    dlTick = setTimeout(() => {
-      dlTick = 0;
-      pushUpdate();
-    }, 350);
-  });
-
-  const offScan = onScanChange(() => {
-    if (state.destroyed) return;
-    const info = scanInfo();
-    state.scanning = info.scanning;
-    state.scanError = info.failed;
-    state.hasScanned = Boolean(info.at);
-    state.files = cachedFiles();
-    pushUpdate();
-  });
-
-  function refreshMulti() {
-    if (!multiSupported()) return;
-    syncMultiCatalog();
-    Promise.resolve(multiSessionTitles()).then(titles => {
-      if (state.destroyed) return;
-      state.mwTitles = Array.isArray(titles) ? titles : [];
-      pushUpdate();
-    }).catch(() => {});
-  }
-
-  async function refreshAccess() {
-    try {
-      state.granted = await checkAccess();
-      state.known = true;
-      if (state.destroyed) return;
-      pushUpdate();
-      if (state.granted && needsAutoScan()) runScan();
-    } catch {}
-  }
-
-  const themeMo = new MutationObserver(() => {
-    if (!state.destroyed) pushUpdate();
-  });
-  themeMo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-
-  const onVisible = () => {
-    if (state.destroyed || document.visibilityState !== "visible") return;
-    refreshAccess();
-    refreshMulti();
-    pushUpdate();
-  };
-  document.addEventListener("visibilitychange", onVisible);
-
-  const teardownListeners = () => {
-    state.destroyed = true;
-    clearTimeout(updateQueued);
-    clearTimeout(dlTick);
-    offDl();
-    offScan();
-    themeMo.disconnect();
-    document.removeEventListener("visibilitychange", onVisible);
-    if (window.__krLibEvent) window.__krLibEvent = null;
-  };
-
-  activeCleanup = () => {
-    teardownListeners();
-    const nextRoute = readRoute().route;
-    if (nextRoute === "local") {
-      // Zero-flash reader handoff: keep native Library mounted underneath MuReaderActivity
-      plugin.pauseNativeLibrary({ paused: true }).catch(() => {});
-    } else {
-      window.__krNativeLibraryActive = false;
-      window.__krNativeLibToast = null;
-      plugin.hideNativeLibrary({ animated: true }).catch(() => {});
-      syncNativePtr(nextRoute);
-    }
-  };
-
-  plugin.showNativeLibrary(makePayload()).then(
-    () => {
-      window.__krNativeLibOk = true;
-      if (state.destroyed) return;
-      refreshMulti();
-      refreshAccess();
-    },
-    () => {
-      // Graceful fallback for older APKs that don't expose showNativeLibrary yet
-      if (state.destroyed) return;
-      window.__krNativeLibOk = false;
-      window.__krNativeLibraryActive = false;
-      window.__krNativeLibToast = null;
-      teardownListeners();
-      activeCleanup = null;
-      syncNativePtr("downloads");
-      renderWebLibrary(d);
-    }
-  );
-}
-
 export function renderLibrary(d) {
   cleanupLibrary();
-  const plugin = getNativePlugin();
-  if (plugin && typeof plugin.showNativeLibrary === "function" && window.__krNativeLibOk !== false) {
-    renderNativeLibrary(d, plugin);
-    return;
-  }
-  renderWebLibrary(d);
-}
-
-function renderWebLibrary(d) {
   const { lang, shell, books, navigate, showToast, confirmDialog, downloadBookPdf, coverMarkup, wireCover, escapeHTML } = d;
   const ur = lang === "ur";
 
@@ -575,7 +285,7 @@ function renderWebLibrary(d) {
     else badge.hidden = true;
     btn.setAttribute("aria-label", n ? `${T.dlTitle} (${T.dlActive(n)})` : failed ? `${T.dlTitle} (${T.dlFailed(failed)})` : T.dlTitle);
   }
-  $("#dlBtn").addEventListener("click", () => navigate("transfers"));
+  $("#dlBtn").addEventListener("click", () => navigate("dlmanager"));
   let dlTick = 0;
   const offDl = downloadManager.subscribe(() => { if (!dlTick) dlTick = setTimeout(() => { dlTick = 0; paintDl(); }, 400); });
   paintDl();
