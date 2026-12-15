@@ -56,19 +56,11 @@
   .book-detail-page .detail-cover { width: min(30vw, 160px); }
 }
 
-/* ---- universal rendering performance (all devices) ---- */
+/* ---- universal rendering performance (all devices) ----
+   Note: Avoid content-visibility: auto here — on Android WebView it causes
+   blank white/dark patches during fast fling-scrolling until scroll stops. */
 .book-card, .file-card, .file-row, .sr-item, .home-row, .home-lead, .mo-row {
-  contain: layout style;
-}
-.books-grid > .book-card,
-.file-grid > .file-card {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 230px;
-}
-.sr-list > .sr-item,
-.file-list > .file-row {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 76px;
+  contain: style;
 }
 
 /* ---- lite mode extra GPU relief ---- */

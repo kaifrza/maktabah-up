@@ -1,0 +1,20 @@
+Maktabah v1.35 — Fixed Signing Key, Zero Pull Loop, Telegram Chips & Smooth Fast Scroll
+=======================================================================================
+1. Permanent Fixed APK Signing Key & Read-Only GitHub CI:
+   - Preserved the fixed signing keystore at keystore/debug.keystore and mirrored
+     an identical fallback at maktabah-app/ci/signing.keystore (stripped before
+     APK packaging so the keystore never enters the APK).
+   - Switched .github/workflows/build-apk.yml (and maktabah-app/ci/build-apk.yml)
+     to permissions: contents: read and removed all git commit/push steps so CI
+     never modifies the branch or forces repeated git pulls, and never generates
+     random keys that cause signature mismatch.
+2. Global Fast-Scroll Blank Screen Fix:
+   - Removed content-visibility: auto / contain-intrinsic-size from perf.css and
+     replaced per-card GPU backdrop-filter blur on book cards with lightweight
+     translucent fills so fast fling-scrolling stays smoothly painted on Android.
+3. Library Screen Refinements:
+   - Telegram-inspired tactile source filter chips (All, Maktabah, WhatsApp,
+     Downloads, Documents, Telegram) with crisp icons and no redundant counts.
+   - Single-button cycling layout switcher (tap cycles 2-Col -> 3-Col -> List).
+   - Per-cover diagonal luminous shimmer skeleton overlay while covers and PDF
+     thumbnails load, smoothly fading out once painted.

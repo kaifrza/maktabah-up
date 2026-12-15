@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -332,6 +332,8 @@ jobs:
           else
             if [ -f "$GITHUB_WORKSPACE/keystore/debug.keystore" ]; then
               KS="$GITHUB_WORKSPACE/keystore/debug.keystore"
+            elif [ -f "$GITHUB_WORKSPACE/maktabah-app/ci/signing.keystore" ]; then
+              KS="$GITHUB_WORKSPACE/maktabah-app/ci/signing.keystore"
             elif [ -f "$GITHUB_WORKSPACE/keystore" ]; then
               KS="$GITHUB_WORKSPACE/keystore"
             else
@@ -339,22 +341,10 @@ jobs:
               if [ -n "$F" ]; then KS="$GITHUB_WORKSPACE/$F"; fi
             fi
             if [ -n "$KS" ]; then
-              SRC="repo file ${KS#$GITHUB_WORKSPACE/}"
+              SRC="fixed repo file ${KS#$GITHUB_WORKSPACE/}"
             else
-              mkdir -p "$GITHUB_WORKSPACE/keystore"
-              keytool -genkeypair -storetype pkcs12 -keystore "$GITHUB_WORKSPACE/keystore/debug.keystore" \
-                -storepass android -keypass android -alias androiddebugkey \
-                -keyalg RSA -keysize 2048 -validity 36500 \
-                -dname "CN=Android Debug,O=Android,C=US"
-              git -C "$GITHUB_WORKSPACE" config user.name "github-actions[bot]"
-              git -C "$GITHUB_WORKSPACE" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-              git -C "$GITHUB_WORKSPACE" add -f keystore/debug.keystore
-              git -C "$GITHUB_WORKSPACE" commit -m "Add stable debug keystore [skip ci]" || true
-              git -C "$GITHUB_WORKSPACE" pull --rebase --autostash origin "$GITHUB_REF_NAME" || true
-              if ! git -C "$GITHUB_WORKSPACE" push origin "HEAD:$GITHUB_REF_NAME"; then
-                echo "::warning::Could not save the keystore to the repo - the next build will get a NEW signature (old app must be uninstalled)."
-              fi
-              KS="$GITHUB_WORKSPACE/keystore/debug.keystore"; SRC="newly generated (first run)"
+              echo "::error::Fixed signing keystore missing (expected keystore/debug.keystore or maktabah-app/ci/signing.keystore or secret DEBUG_KEYSTORE_B64). Refusing to generate a random key that would cause signature mismatch."
+              exit 1
             fi
           fi
           PASS="${KEYSTORE_PASSWORD:-android}"

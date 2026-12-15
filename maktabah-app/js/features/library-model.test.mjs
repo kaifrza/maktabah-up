@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   sourceOf,
   normalizeView,
+  nextView,
   formatBytes,
   totalBytes,
   progressInfo,
@@ -19,12 +20,16 @@ test("sourceOf classifies device paths accurately", () => {
   assert.equal(sourceOf("/storage/emulated/0/Books/random.pdf"), "other");
 });
 
-test("normalizeView supports editorial, grid, and list with editorial fallback", () => {
+test("normalizeView and nextView cycle cleanly across editorial, grid, and list", () => {
   assert.equal(normalizeView("editorial"), "editorial");
   assert.equal(normalizeView("grid"), "grid");
   assert.equal(normalizeView("list"), "list");
   assert.equal(normalizeView("unknown"), "editorial");
   assert.equal(normalizeView(null), "editorial");
+  assert.equal(nextView("editorial"), "grid");
+  assert.equal(nextView("grid"), "list");
+  assert.equal(nextView("list"), "editorial");
+  assert.equal(nextView("invalid"), "grid");
 });
 
 test("buildSources returns empty for single source and ordered chips for multi-source", () => {

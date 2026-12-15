@@ -76,7 +76,7 @@ img, canvas, svg, video {
   }
 }
 .book-grid {
-  contain: layout style;
+  contain: style;
 }
 html, body {
   overscroll-behavior: none;   /* no browser bounce / scroll chaining (pull-to-refresh is native SwipeRefreshLayout) */

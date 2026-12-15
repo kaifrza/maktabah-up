@@ -7,6 +7,11 @@ export function normalizeView(v) {
   return VIEW_MODES.includes(v) ? v : "editorial";
 }
 
+export function nextView(v) {
+  const cur = normalizeView(v);
+  return VIEW_MODES[(VIEW_MODES.indexOf(cur) + 1) % VIEW_MODES.length];
+}
+
 export function sourceOf(path) {
   const segs = String(path || "").toLowerCase().replace(/\\/g, "/").split("/").filter(Boolean);
   segs.pop();

@@ -123,7 +123,7 @@ export default function App() {
                 isDark ? 'text-[#DFC487]' : 'text-[#9E7B3B]'
               }`}
             >
-              {mode === 'designs' ? 'Library Redesign Showcase' : 'Live Preview · v1.34'}
+              {mode === 'designs' ? 'Library Redesign Showcase' : 'Live Preview · v1.35'}
             </p>
             <h1 className="text-sm font-bold leading-tight">
               {mode === 'designs'
