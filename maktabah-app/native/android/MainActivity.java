@@ -45,6 +45,9 @@ public class MainActivity extends BridgeActivity {
     private MuSplashView splashView;
     private boolean splashDismissed = false;
     private final Runnable splashMaxRun = this::dismissSplash;
+    private MuLibraryView libraryView;
+    private int lastTopInset = 0;
+    private int lastBottomInset = 0;
     private boolean lastKbOpen = false;
     private final Rect kbFrame = new Rect();
     private ViewTreeObserver.OnGlobalLayoutListener kbLayoutListener;
@@ -205,9 +208,76 @@ public class MainActivity extends BridgeActivity {
      * using both WindowInsetsCompat IME and decorView visible-frame measurement, toggling html.kb-open
      * so the floating bottom navigation dock never rises on top of the keyboard.
      */
+    private MuLibraryView ensureLibraryView() {
+        if (libraryView != null) return libraryView;
+        ViewGroup root = findViewById(android.R.id.content);
+        if (root == null) return null;
+        libraryView = new MuLibraryView(this, (event, payload) -> runOnUiThread(() -> {
+            try {
+                final WebView wv = (getBridge() != null) ? getBridge().getWebView() : null;
+                if (wv == null) return;
+                String js = "window.__krLibEvent&&window.__krLibEvent("
+                        + org.json.JSONObject.quote(event) + ","
+                        + (payload != null ? payload.toString() : "{}") + ");";
+                wv.evaluateJavascript(js, null);
+            } catch (Throwable ignored) { }
+        }));
+        root.addView(libraryView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        libraryView.setInsets(lastTopInset, lastBottomInset);
+        libraryView.setKeyboardOpen(lastKbOpen);
+        if (splashView != null && !splashDismissed) splashView.bringToFront();
+        try { ViewCompat.requestApplyInsets(root); } catch (Throwable ignored) { }
+        return libraryView;
+    }
+
+    void showNativeLibrary(final org.json.JSONObject data) {
+        runOnUiThread(() -> {
+            try {
+                MuLibraryView v = ensureLibraryView();
+                if (v != null) v.show(data);
+            } catch (Throwable ignored) { }
+        });
+    }
+
+    void updateNativeLibrary(final org.json.JSONObject data) {
+        runOnUiThread(() -> {
+            try {
+                if (libraryView != null) libraryView.updateData(data);
+            } catch (Throwable ignored) { }
+        });
+    }
+
+    void hideNativeLibrary(final boolean animated) {
+        runOnUiThread(() -> {
+            try {
+                if (libraryView != null) libraryView.hide(animated);
+            } catch (Throwable ignored) { }
+        });
+    }
+
+    void pauseNativeLibrary(final boolean paused) {
+        runOnUiThread(() -> {
+            try {
+                if (libraryView != null) libraryView.setPausedForReader(paused);
+            } catch (Throwable ignored) { }
+        });
+    }
+
+    void showNativeLibraryToast(final String msg) {
+        runOnUiThread(() -> {
+            try {
+                if (libraryView != null && libraryView.isShowing()) libraryView.showToast(msg);
+            } catch (Throwable ignored) { }
+        });
+    }
+
     private void pushKeyboardState(boolean open) {
         if (open == lastKbOpen) return;
         lastKbOpen = open;
+        try {
+            if (libraryView != null) libraryView.setKeyboardOpen(open);
+        } catch (Throwable ignored) { }
         try {
             final WebView wv = (getBridge() != null) ? getBridge().getWebView() : null;
             if (wv != null) {
@@ -267,6 +337,9 @@ public class MainActivity extends BridgeActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
+                if (libraryView != null && libraryView.isShowing() && libraryView.handleBack()) {
+                    return;
+                }
                 final WebView wv = (getBridge() != null) ? getBridge().getWebView() : null;
                 if (wv == null) { finish(); return; }
                 wv.evaluateJavascript(
@@ -289,6 +362,10 @@ public class MainActivity extends BridgeActivity {
             splashView.removeCallbacks(splashMaxRun);
             splashView = null;
         }
+        if (libraryView != null) {
+            libraryView.destroy();
+            libraryView = null;
+        }
         if (ptr != null && ptr.getContext() == this) {
             ptr = null;
         }
@@ -307,10 +384,20 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        MuLibCover.trimMemory(level);
+        MuBookPicker.trimMemory(level);
+    }
+
+    @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         webCutout(getWindow());
         landscapeBars(this);
+        if (libraryView != null) {
+            libraryView.onConfigChanged();
+        }
         try {
             View content = findViewById(android.R.id.content);
             if (content != null) ViewCompat.requestApplyInsets(content);
@@ -366,10 +453,15 @@ public class MainActivity extends BridgeActivity {
             if (content == null) return;
             final int kbThresholdPx = Math.round(120f * getResources().getDisplayMetrics().density);
             ViewCompat.setOnApplyWindowInsetsListener(content, (v, insets) -> {
+                Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+                lastTopInset = Math.max(0, sys.top);
+                lastBottomInset = Math.max(0, nav.bottom);
                 if (splashView != null && !splashDismissed) {
-                    Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-                    Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
-                    splashView.setInsets(sys.top, nav.bottom);
+                    splashView.setInsets(lastTopInset, lastBottomInset);
+                }
+                if (libraryView != null) {
+                    libraryView.setInsets(lastTopInset, lastBottomInset);
                 }
                 try {
                     pushKeyboardState(isKeyboardOpen(getWindow().getDecorView(), insets, kbThresholdPx));

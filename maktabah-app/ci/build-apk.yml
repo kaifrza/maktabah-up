@@ -91,8 +91,8 @@ jobs:
           test -f _apk_build/www/native/android/MainActivity.java
           test -f _apk_build/www/native/android/open-with-filter.xml
           test -f _apk_build/www/js/features/library-screen.js
-          for f in MuReaderActivity MuPdfView MuAnnot MuAnnotStore MuInk MuSnap MuDock MuEraser MuWebUi MuSplashView; do
-            test -f _apk_build/www/native/android/$f.java || { echo "::error::$f.java missing - the native reader is required"; exit 1; }
+          for f in MuReaderActivity MuPdfView MuAnnot MuAnnotStore MuInk MuSnap MuDock MuEraser MuWebUi MuSplashView MuLibraryView MuLibIcons MuLibCover MuLibDock MuLibSheets; do
+            test -f _apk_build/www/native/android/$f.java || { echo "::error::$f.java missing - native reader and library are required"; exit 1; }
           done
           for f in index.html core.js card.js sheets.js menus.js strings.js reader-ui.css; do
             test -f _apk_build/www/reader-ui/$f || { echo "::error::reader-ui/$f missing - the reader's HTML interface is required"; exit 1; }
@@ -212,18 +212,25 @@ jobs:
           grep -q "android.permission.VIBRATE" "$MF" || sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#&\n    <uses-permission android:name="android.permission.VIBRATE" />#' "$MF"
           cat "$MF"
 
-      - name: Native pull-to-refresh dependency
+      - name: Native UI dependencies (SwipeRefreshLayout + RecyclerView)
         working-directory: _apk_build
         run: |
           python3 - <<'PY'
           p = "android/app/build.gradle"
           s = open(p).read()
-          dep = 'implementation "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0"'
-          if "swiperefreshlayout" not in s:
-              s = s.replace("dependencies {", "dependencies {\n    " + dep, 1)
+          deps = [
+              ("swiperefreshlayout", 'implementation "androidx.swiperefreshlayout:swiperefreshlayout:1.1.0"'),
+              ("recyclerview", 'implementation "androidx.recyclerview:recyclerview:1.3.2"'),
+          ]
+          changed = False
+          for key, dep in deps:
+              if key not in s:
+                  s = s.replace("dependencies {", "dependencies {\n    " + dep, 1)
+                  changed = True
+          if changed:
               open(p, "w").write(s)
           PY
-          grep -n "swiperefreshlayout" android/app/build.gradle
+          grep -n "swiperefreshlayout\|recyclerview" android/app/build.gradle
 
       - name: Cache MuPDF AAR
         uses: actions/cache@v4
@@ -480,9 +487,11 @@ jobs:
           N1=$(unzip -l "$APK_PATH" | grep -ci "mupdf" || true)
           N2=$(unzip -p "$APK_PATH" 'classes*.dex' | grep -ac "MuReaderActivity" || true)
           N3=$(unzip -p "$APK_PATH" 'classes*.dex' | grep -ac "MuMultiActivity" || true)
-          echo "mupdf files: $N1, reader class: $N2, multi window class: $N3"
+          N4=$(unzip -p "$APK_PATH" 'classes*.dex' | grep -ac "MuLibraryView" || true)
+          echo "mupdf files: $N1, reader class: $N2, multi window class: $N3, native library class: $N4"
           [ "${N1:-0}" -gt 0 ] || { echo "::error::MuPDF native library is missing from the APK - build rejected."; exit 1; }
           [ "${N2:-0}" -gt 0 ] || { echo "::error::MuReaderActivity is missing from the APK - build rejected."; exit 1; }
+          [ "${N4:-0}" -gt 0 ] || { echo "::error::MuLibraryView is missing from the APK - build rejected."; exit 1; }
           [ "${N3:-0}" -gt 0 ] || echo "::warning::Multi window is NOT in this APK (it failed to compile; see the run summary)."
           ls -la "$APK_PATH"
 

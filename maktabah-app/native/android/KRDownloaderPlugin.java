@@ -1370,4 +1370,58 @@ public class KRDownloaderPlugin extends Plugin {
             }
         });
     }
+
+    // ------------------------------------------------------------------
+    // Native Library screen bridge (MuLibraryView inside MainActivity)
+    // ------------------------------------------------------------------
+    @PluginMethod
+    public void showNativeLibrary(final PluginCall call) {
+        if (!(getActivity() instanceof MainActivity)) {
+            call.unavailable("Native library requires MainActivity");
+            return;
+        }
+        final MainActivity act = (MainActivity) getActivity();
+        final org.json.JSONObject data = call.getData();
+        act.showNativeLibrary(data);
+        JSObject out = new JSObject();
+        out.put("shown", true);
+        call.resolve(out);
+    }
+
+    @PluginMethod
+    public void updateNativeLibrary(final PluginCall call) {
+        if (getActivity() instanceof MainActivity) {
+            ((MainActivity) getActivity()).updateNativeLibrary(call.getData());
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void hideNativeLibrary(final PluginCall call) {
+        if (getActivity() instanceof MainActivity) {
+            boolean animated = call.getData().optBoolean("animated", true);
+            ((MainActivity) getActivity()).hideNativeLibrary(animated);
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void pauseNativeLibrary(final PluginCall call) {
+        if (getActivity() instanceof MainActivity) {
+            boolean paused = call.getData().optBoolean("paused", false);
+            ((MainActivity) getActivity()).pauseNativeLibrary(paused);
+        }
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void showNativeLibraryToast(final PluginCall call) {
+        if (getActivity() instanceof MainActivity) {
+            String text = call.getString("message");
+            if (text == null || text.isEmpty()) text = call.getString("text", "");
+            ((MainActivity) getActivity()).showNativeLibraryToast(text);
+        }
+        call.resolve();
+    }
 }
+

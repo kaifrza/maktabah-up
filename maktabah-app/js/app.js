@@ -1709,6 +1709,12 @@ function render(){
   setDirection();
   applyTheme(state.theme);
   const r=readRoute();
+  if(r.route!=="downloads" && r.route!=="local" && window.__krNativeLibraryActive){
+    window.__krNativeLibraryActive=false;
+    window.__krNativeLibToast=null;
+    window.__krLibEvent=null;
+    try{ getNativePlugin()?.hideNativeLibrary?.({animated:true}).catch(()=>{}); }catch{}
+  }
   state.prevRoute=state.shownRoute;
   state.shownRoute=r.route;
   state.route=r.route;

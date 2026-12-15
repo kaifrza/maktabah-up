@@ -123,7 +123,7 @@ export default function App() {
                 isDark ? 'text-[#DFC487]' : 'text-[#9E7B3B]'
               }`}
             >
-              {mode === 'designs' ? 'Library Redesign Showcase' : 'Live Preview · v1.35'}
+              {mode === 'designs' ? 'Library Redesign Showcase' : 'Live Preview · v1.36'}
             </p>
             <h1 className="text-sm font-bold leading-tight">
               {mode === 'designs'
@@ -334,7 +334,7 @@ export default function App() {
               key={frameKey}
               ref={iframeRef}
               src="/maktabah-app/index.html#home"
-              title="Maktabah v1.34 Live App Preview"
+              title="Maktabah v1.36 Live App Preview"
               className="h-full w-full border-0"
             />
           </div>
