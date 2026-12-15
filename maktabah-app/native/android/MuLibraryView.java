@@ -204,7 +204,10 @@ final class MuLibraryView extends FrameLayout {
     private MuLibSheets.BottomSheetOverlay activeSheet;
     private MuLibSheets.ConfirmOverlay activeDialog;
 
-    private final Runnable searchDebounceRun = () -> {
+    private final Runnable searchDebounceRun = this::applySearchDebounce;
+    private final Runnable hideToastRun = this::hideToast;
+
+    private void applySearchDebounce() {
         String next = searchInput.getText() == null ? "" : searchInput.getText().toString().trim().toLowerCase(Locale.ROOT);
         if (!next.equals(query)) {
             query = next;
@@ -212,8 +215,7 @@ final class MuLibraryView extends FrameLayout {
             emitStateChanged();
             rebuildList(true);
         }
-    };
-    private final Runnable hideToastRun = this::hideToast;
+    }
 
     // ------------------------------------------------------------------
     // SwipeRefreshLayout ignoring horizontal drags (chips) and sort scrubs

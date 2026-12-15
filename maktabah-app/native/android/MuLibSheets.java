@@ -613,7 +613,7 @@ final class MuLibSheets {
                         @Override public void onConfirm() { if (cb != null) cb.onDeleteConfirmed(item); }
                         @Override public void onCancel() { }
                     });
-            dialogHost.addView(dlg, new LayoutParams(-1, -1));
+            dialogHost.addView(dlg, new FrameLayout.LayoutParams(-1, -1));
         });
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-1, Math.round(48 * d));
         dlp.topMargin = Math.round(10 * d);
