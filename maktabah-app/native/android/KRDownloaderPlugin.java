@@ -1,4 +1,4 @@
-package ak.maktabah.com;
+package com.maktabah.kaif;
 
 import android.Manifest;
 import android.app.DownloadManager;
@@ -1048,7 +1048,7 @@ public class KRDownloaderPlugin extends Plugin {
     public void openMuReader(final PluginCall call) {
         final Class<?> cls;
         try {
-            cls = Class.forName("ak.maktabah.com.MuReaderActivity");
+            cls = Class.forName(getClass().getPackage().getName() + ".MuReaderActivity");
         } catch (Throwable t) {
             call.unavailable("MuPDF reader not included in this build");
             return;
@@ -1115,7 +1115,7 @@ public class KRDownloaderPlugin extends Plugin {
     public void openMultiReader(final PluginCall call) {
         final Class<?> cls;
         try {
-            cls = Class.forName("ak.maktabah.com.MuMultiActivity");
+            cls = Class.forName(getClass().getPackage().getName() + ".MuMultiActivity");
         } catch (Throwable t) {
             call.unavailable("Multi window not included in this build");
             return;
@@ -1371,4 +1371,3 @@ public class KRDownloaderPlugin extends Plugin {
         });
     }
 }
-

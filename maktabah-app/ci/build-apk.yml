@@ -105,7 +105,7 @@ jobs:
           npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
           cat > capacitor.config.json <<'EOF2'
           {
-            "appId": "ak.maktabah.com",
+            "appId": "com.maktabah.kaif",
             "appName": "Maktabah",
             "webDir": "www"
           }
@@ -169,7 +169,7 @@ jobs:
       - name: Native Android plugin (Downloads, reader, Open with)
         working-directory: _apk_build
         run: |
-          DEST=android/app/src/main/java/ak/maktabah/com
+          DEST=android/app/src/main/java/com/maktabah/kaif
           mkdir -p "$DEST"
           cp www/native/android/*.java "$DEST"/
           mkdir -p android/app/src/main/assets/fonts
@@ -185,7 +185,7 @@ jobs:
               s = s.replace("</activity>", f + "        </activity>", 1)
           if "MuMultiActivity" not in s:
               multi = ('        <activity android:name=".MuMultiActivity" android:exported="false"'
-                       ' android:launchMode="singleTask" android:taskAffinity="ak.maktabah.com.multi"'
+                       ' android:launchMode="singleTask" android:taskAffinity="com.maktabah.kaif.multi"'
                        ' android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"'
                        ' android:windowSoftInputMode="adjustResize"'
                        ' android:theme="@android:style/Theme.DeviceDefault.NoActionBar" />\n'
@@ -456,7 +456,7 @@ jobs:
           rm -f $R/layout/kr_multi_widget.xml $R/drawable/kr_widget_*.xml $R/xml/kr_multi_widget_info.xml $R/values/kr_widget.xml $R/values-night/kr_widget.xml
           python3 - <<'PY'
           import re, os
-          d = "app/src/main/java/ak/maktabah/com/"
+          d = "app/src/main/java/com/maktabah/kaif/"
           for f in ("MuMultiActivity.java", "MuMultiStore.java", "KRMultiWidget.java"):
               if os.path.exists(d + f): os.remove(d + f)
           p = d + "KRDownloaderPlugin.java"
@@ -496,7 +496,7 @@ jobs:
             echo "## APK signature (must be the same on every build) - $APK_LABEL build ($APP_VERSION)"
             echo "$OUT"
             echo ""
-            echo "Package: ak.maktabah.com"
+            echo "Package: com.maktabah.kaif"
             echo "Keystore: $KS_SRC"
             echo "versionCode: $(grep -m1 -o 'versionCode [0-9]*' _apk_build/android/app/build.gradle)"
           } >> "$GITHUB_STEP_SUMMARY"

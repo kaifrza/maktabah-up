@@ -1,4 +1,4 @@
-const ROUTES = new Set(["home","catalogue","classes","class","categories","category","favorites","search","book","reader","more","settings","downloads","transfers","local"]);
+const ROUTES = new Set(["home","catalogue","classes","browse","class","categories","category","favorites","search","book","reader","more","settings","downloads","transfers","local"]);
 const HISTORY_KEY = "krulRoute";
 
 // SPA views manage their own scroll position; prevent browser history from
@@ -65,8 +65,10 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) saveC
 export function readRoute() {
   const raw = location.hash.replace(/^#/, "") || "home";
   const [routeRaw, queryRaw = ""] = raw.split("?");
-  const route = ROUTES.has(routeRaw) ? routeRaw : "home";
   const params = Object.fromEntries(new URLSearchParams(queryRaw));
+  // Old links: Class and Category are one Browse screen now
+  if (routeRaw === "classes" || routeRaw === "categories") return { route: "browse", params: { ...params, by: routeRaw === "classes" ? "class" : "category" } };
+  const route = ROUTES.has(routeRaw) ? routeRaw : "home";
   return { route, params };
 }
 

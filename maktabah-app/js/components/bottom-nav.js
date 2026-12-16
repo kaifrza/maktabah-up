@@ -15,26 +15,25 @@ import { haptic } from "../utils/haptics.js";
      painted and travelling before the main thread gets busy.
 ------------------------------------------------------------------ */
 
-const TABS = ["home", "classes", "categories", "downloads", "more"];
+const TABS = ["home", "browse", "downloads", "more"];
 
 const ICONS = {
   home: `<path class="f" d="M4 10.8 11.2 4.4a1.2 1.2 0 0 1 1.6 0L20 10.8V19a1.5 1.5 0 0 1-1.5 1.5H15v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5H5.5A1.5 1.5 0 0 1 4 19z"/>`,
-  classes: `<path class="f" d="M12 4.4 2.9 9.1 12 13.8l9.1-4.7z"/><path d="M6.6 11.7v4.3c0 1.4 2.5 2.8 5.4 2.8s5.4-1.4 5.4-2.8v-4.3"/><path d="M21.1 9.1v5.4"/>`,
-  categories: `<path class="f" d="M12 3.8 3.5 8.3 12 12.8l8.5-4.5z"/><path d="M3.5 12.1 12 16.6l8.5-4.5"/><path d="M3.5 15.9 12 20.4l8.5-4.5"/>`,
+  browse: `<rect class="f" x="4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.8"/><rect class="f" x="13.4" y="13.4" width="6.6" height="6.6" rx="1.8"/>`,
   downloads: `<rect class="f" x="4" y="4.5" width="4.6" height="15" rx="1.2"/><rect class="f" x="10" y="4.5" width="4.6" height="15" rx="1.2"/><rect class="f" x="15.6" y="5.2" width="4.6" height="14.6" rx="1.2" transform="rotate(-13 17.9 12.5)"/>`,
   more: `<circle class="d" cx="5.5" cy="12" r="1.75"/><circle class="d" cx="12" cy="12" r="1.75"/><circle class="d" cx="18.5" cy="12" r="1.75"/>`
 };
 
 const NAMES = {
-  ur: { home: "گھر", classes: "جماعت", categories: "زمرہ", downloads: "لائبریری", more: "مزید" },
-  en: { home: "Home", classes: "Class", categories: "Category", downloads: "Library", more: "More" }
+  ur: { home: "گھر", browse: "براؤز", downloads: "لائبریری", more: "مزید" },
+  en: { home: "Home", browse: "Browse", downloads: "Library", more: "More" }
 };
 const ARIA = { ur: "مرکزی نیویگیشن", en: "Main navigation" };
 
 const reduceMotion = () => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
 let nav = null;          // the one and only dock element
-let items = [];          // its five buttons
+let items = [];          // its four buttons
 let shownLang = "";
 let activeIdx = -2;      // -1 = no tab highlighted (screen is not one of the five tabs)
 let tapToken = 0;

@@ -1,4 +1,4 @@
-package ak.maktabah.com;
+package com.maktabah.kaif;
 
 import android.app.AlertDialog;
 import android.annotation.SuppressLint;

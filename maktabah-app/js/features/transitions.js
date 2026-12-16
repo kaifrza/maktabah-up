@@ -10,7 +10,7 @@
    Only forward/back keep a ghost. No ghost on perf-lite phones or very large screens; nothing animates with reduced motion.
    The header is never animated (it stays put like a native app bar), only the page below it. */
 
-const TABS = new Set(["home", "classes", "categories", "downloads", "more"]);
+const TABS = new Set(["home", "browse", "downloads", "more"]);
 const NO_TX = new Set(["reader", "local"]);          // native / full-screen readers do their own thing
 const MAX_GHOST_NODES = 1600;                          // re-laying out a huge old screen would cost more than the animation is worth
 const SHIFT = 28;                                      // px, M3 shared-axis distance

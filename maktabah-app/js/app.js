@@ -306,7 +306,7 @@ function goBackInApp() {
 // ---- Android hardware Back ------------------------------------------------
 // Only the four secondary bottom-nav tabs jump straight to Home; other screens
 // (search, favorites, catalogue, class, category, book...) step back in history.
-const TAB_ROOTS = new Set(["classes","categories","downloads","more"]);
+const TAB_ROOTS = new Set(["browse","downloads","more"]);
 let lastExitTap = 0;
 window.__krBack = function(){
   try{
@@ -359,7 +359,7 @@ function shell(title, content, active, opts = {}){
   const top = document.createElement("header"); top.className = `topbar ${state.route === "home" ? "topbar-home" : ""} ${(state.route === "reader" || state.route === "local") ? "topbar-reader" : ""}`;
   const hdrTitle = (active && active !== "home" && tabName(active, lang)) || title;
   top.innerHTML = `<span class="hdr-title">${hdrTitle}</span>
-    <div class="topbar-actions"><span class="network-status" data-state="online" hidden role="status" aria-live="polite"></span>${opts.actions != null ? opts.actions : `${state.route !== "reader" && state.route !== "search" && state.route !== "home" ? `<button class="icon-btn" id="searchBtn" type="button" aria-label="${escapeHTML(lang==="ur"?"تلاش":"Search")}" title="${escapeHTML(lang==="ur"?"تلاش":"Search")}"><i class="fa-solid fa-magnifying-glass"></i></button>` : ""}<button class="icon-btn" id="favoritesBtn" type="button" aria-label="${escapeHTML(lang==="ur"?"پسندیدہ":"Favorites")}" title="${escapeHTML(lang==="ur"?"پسندیدہ":"Favorites")}"><i class="fa-solid fa-heart"></i></button>`}</div>`;
+    <div class="topbar-actions"><span class="network-status" data-state="online" hidden role="status" aria-live="polite"></span>${opts.actions != null ? opts.actions : `${state.route !== "reader" && state.route !== "search" ? `<button class="icon-btn" id="searchBtn" type="button" aria-label="${escapeHTML(lang==="ur"?"تلاش":"Search")}" title="${escapeHTML(lang==="ur"?"تلاش":"Search")}"><i class="fa-solid fa-magnifying-glass"></i></button>` : ""}<button class="icon-btn" id="favoritesBtn" type="button" aria-label="${escapeHTML(lang==="ur"?"پسندیدہ":"Favorites")}" title="${escapeHTML(lang==="ur"?"پسندیدہ":"Favorites")}"><i class="fa-solid fa-heart"></i></button>`}</div>`;
   app.appendChild(top);
   updateNetworkStatus(null);
   const page = document.createElement("main"); page.className = "page"; page.innerHTML = content; app.appendChild(page);
@@ -459,7 +459,7 @@ async function refreshLibrary({source="pull"}={}){
   return refreshInFlight;
 }
 
-const SYNC_ROUTES = ["home","classes","categories","catalogue","class","category"];
+const SYNC_ROUTES = ["home","browse","catalogue","class","category"];
 let syncState = "idle";
 let syncInFlight = null, syncTimer = 0, syncAttempts = 0;
 
@@ -551,7 +551,7 @@ window.__krNativeRefresh = () => { haptic("confirm"); Promise.resolve(refreshLib
 function installPullToRefresh(){
   if(window.__krPullRefreshInstalled) return;
   window.__krPullRefreshInstalled=true;
-  const PTR_ROUTES = new Set(["home","catalogue","classes","class","categories","category","favorites","search","more","downloads"]);
+  const PTR_ROUTES = new Set(["home","catalogue","browse","class","category","favorites","search","more","downloads"]);
   const SLOP = 14;
   const RESIST = 0.5;
   const TRIGGER = 80;
@@ -674,7 +674,7 @@ function welcomeCard(lang){
   el.innerHTML=`<div class="welcome-copy"><h2 class="welcome-title">${escapeHTML(L.tagline)}</h2>
     <button class="cta-btn" id="welcomeBrowse" type="button">${ur?"جماعتیں دیکھیں":"Browse classes"}<i class="fa-solid fa-arrow-${ur?"left":"right"}"></i></button></div>
     <svg class="welcome-art" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.4"><rect x="22" y="22" width="76" height="76" rx="6"/><rect x="22" y="22" width="76" height="76" rx="6" transform="rotate(45 60 60)"/><circle cx="60" cy="60" r="25"/><circle cx="60" cy="60" r="10"/></g></svg>`;
-  el.querySelector("#welcomeBrowse").onclick=()=>navigate("classes");
+  el.querySelector("#welcomeBrowse").onclick=()=>navigate("browse",{by:"class"});
   return el;
 }
 
@@ -691,14 +691,13 @@ function renderHome(){
   const seeAll=ur?"سب دیکھیں":"See all";
   const head=(id,title,sub,href)=>`<div class="section-head"><div><h2 class="section-title">${title}</h2>${sub?`<p class="section-subtitle">${sub}</p>`:""}</div>${href?`<a class="section-link" href="${href}">${seeAll}</a>`:""}</div>`;
   const page=shell(ur?"السلام علیکم":"Assalamu alaikum", `
-    <form class="search-pill" id="searchForm" role="search"><span class="search-pill-icon" aria-hidden="true">${icon("search")}</span><input id="searchInput" type="search" autocomplete="off" enterkeyhint="search" aria-label="${L.search}" placeholder="${L.search}"><button class="search-pill-clear" id="searchClear" type="button" hidden aria-label="${ur?"صاف کریں":"Clear"}"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6 6 18"/></svg></button></form>
-    <div id="homeLeadSlot"></div>
-    ${earlier.length?`<section class="section home-shelf-section" id="earlierSection">${head("earlier",ur?"حال ہی میں کھولی گئی":"Recently opened","",null)}<div class="home-list" id="earlierList"></div></section>`:""}
+    ${historyBooks.length?`<div id="homeLeadSlot"></div>`:`<section class="section home-shelf-section" id="continueSection">${head("continue",L.continue,"",null)}<div class="hp-empty hp-hint-slot">${icon("book")}<strong>${ur?"ابھی کوئی کتاب شروع نہیں کی":"No book started yet"}</strong><p>${ur?"جب آپ کوئی کتاب کھولیں گے تو یہاں سے آپ وہیں سے پڑھنا جاری رکھ سکیں گے جہاں چھوڑا تھا۔":"Open any book and it will appear here, so you can pick up right where you left off."}</p><button class="cta-btn" id="homeBrowse" type="button">${ur?"کتب دیکھیں":"Browse books"}</button></div></section>`}
+    ${earlier.length?`<section class="section home-shelf-section" id="earlierSection">${head("earlier",ur?"حال ہی میں کھولی گئی":"Recently opened","",null)}<div class="home-list" id="earlierList"></div></section>`:`<section class="section home-shelf-section" id="earlierSection">${head("earlier",ur?"حال ہی میں کھولی گئی":"Recently opened","",null)}<div class="hp-empty hp-hint-slot">${icon("clock")}<strong>${ur?"ابھی کوئی ریکارڈ نہیں":"Nothing opened yet"}</strong><p>${ur?"آپ جو کتابیں کھولیں گے وہ یہاں فہرست میں نظر آئیں گی۔":"Books you open will be listed here for quick access."}</p></div></section>`}
     ${recentShelfBooks.length?`<section class="section home-shelf-section" id="recentSection">${head("recent",L.recent,"","#catalogue")}<div class="shelf" id="recentShelf"></div></section>`:recent.length?"":`<section class="section home-shelf-section" id="recentSection">${head("recent",L.recent,"",null)}<div class="hp-empty">${icon("book")}<strong>${ur?"کتابوں کی فہرست ابھی دستیاب نہیں":"The book list isn't available yet"}</strong><p>${ur?"انٹرنیٹ چیک کر کے فہرست دوبارہ لوڈ کریں۔":"Check your connection and load the list again."}</p><button class="cta-btn" id="homeRetry" type="button">${icon("refresh")}${ur?"دوبارہ لوڈ کریں":"Reload list"}</button></div></section>`}`,"home");
   page.classList.add("home-page");
   if(state.prevRoute!=="home") page.classList.add("hp-animate");
 
-  if(historyBooks.length) page.querySelector("#homeLeadSlot").appendChild(leadCard(historyBooks[0],lang));
+  if(historyBooks.length) page.querySelector("#homeLeadSlot")?.appendChild(leadCard(historyBooks[0],lang));
 
   const fillShelf=(selector,books,href)=>{
     const target=page.querySelector(selector); if(!target) return;
@@ -716,12 +715,8 @@ function renderHome(){
 
   loadClassStats().catch(error=>console.warn('Maktabah class stats unavailable.', error));
 
-  const searchInput=page.querySelector("#searchInput"), searchClear=page.querySelector("#searchClear");
-  searchInput.addEventListener("focus",()=>{ searchInput.blur(); navigate("search",{q:""}); });
-  searchInput.addEventListener("input",()=>{searchClear.hidden=!searchInput.value;});
-  searchClear.onclick=()=>{searchInput.value="";searchClear.hidden=true;searchInput.focus();};
+  page.querySelector("#homeBrowse")?.addEventListener("click",()=>navigate("browse",{by:"class"}));
   page.querySelector("#homeRetry")?.addEventListener("click",()=>refreshLibrary({source:"button"}));
-  page.querySelector("#searchForm").onsubmit=e=>{e.preventDefault();const q=page.querySelector("#searchInput").value.trim();if(q)navigate("search",{q});};
 }
 
 function syncUrl(route, params, flag){
@@ -749,7 +744,7 @@ function hydrateMissingBooks(ids, onFound){
 }
 
 function renderClass(id, all=false){
-  const lang=currentLang(), L=t[lang], c=all?null:data.classes.find(x=>x.id===id); if(!all && !c)return navigate("classes");
+  const lang=currentLang(), L=t[lang], c=all?null:data.classes.find(x=>x.id===id); if(!all && !c)return navigate("browse",{by:"class"},{replace:true});
   const title=all?L.catalogue:langName(c,lang), routeName=all?"catalogue":"class";
   const books=all?(data.books||[]):(data.byClass?.get(id) || data.books.filter(b=>(b.classIds||[b.classId]).includes(id)));
   const other=all?"":(lang==="ur"?(c.nameEn||""):(c.name||""));
@@ -759,9 +754,20 @@ function renderClass(id, all=false){
   });
 }
 
+function browseSegHTML(by,ur){
+  const tabs=[["class",ur?"جماعت":"Class"],["category",ur?"زمرہ":"Category"]];
+  return `<div class="br-seg" role="radiogroup" aria-label="${ur?"براؤز کا انداز":"Browse by"}" style="--k:${by==="category"?1:0}"><span class="br-seg-ind" aria-hidden="true"></span>${tabs.map(([k,n])=>`<button type="button" class="br-seg-btn" role="radio" aria-checked="${k===by}" data-by="${k}">${escapeHTML(n)}</button>`).join("")}</div>`;
+}
+
 function renderCardList({title,sub,route,pageClass,kind,items,allCard,getLocalTotal,loadStats,statsLabel,onOpen}){
   const lang=currentLang(), L=t[lang], ur=lang==="ur";
-  const page=shell(title,`<header class="tab-head"><div><h1 class="tab-title">${title}</h1><p class="tab-sub">${sub}</p></div></header><div class="class-list" id="cardList"></div>`,route);
+  const page=shell(title,`${route==="browse"?browseSegHTML(kind,ur):""}<header class="tab-head"><div><h1 class="tab-title">${title}</h1><p class="tab-sub">${sub}</p></div></header><div class="class-list" id="cardList"></div>`,route);
+  page.querySelector(".br-seg")?.addEventListener("click",e=>{
+    const b=e.target.closest("[data-by]"); if(!b||b.dataset.by===kind) return;
+    haptic("tick");
+    try{localStorage.setItem(BROWSE_KEY,b.dataset.by);}catch{}
+    navigate("browse",{by:b.dataset.by},{replace:true});
+  });
   page.classList.add("classes-page",pageClass);
   const list=page.querySelector("#cardList");
   const urDigits=n=>String(n).replace(/\d/g,d=>"۰۱۲۳۴۵۶۷۸۹"[d]);
@@ -797,12 +803,19 @@ function renderCardList({title,sub,route,pageClass,kind,items,allCard,getLocalTo
   }).catch(error=>console.warn(`Maktabah ${statsLabel} stats unavailable.`, error));
 }
 
+const BROWSE_KEY="krl_browse_by_v1";
+function renderBrowse(by){
+  if(by!=="class"&&by!=="category"){ try{ by=localStorage.getItem(BROWSE_KEY)==="category"?"category":"class"; }catch{ by="class"; } }
+  else { try{localStorage.setItem(BROWSE_KEY,by);}catch{} }
+  if(by==="category") renderCategories(); else renderClasses();
+}
+
 function renderClasses(){
   const lang=currentLang(), L=t[lang], ur=lang==="ur";
   renderCardList({
     title:L.classes,
     sub:ur?"اپنی جماعت منتخب کریں اور متعلقہ کتب دیکھیں":"Choose a class to browse its books",
-    route:"classes", pageClass:"classes-screen", kind:"class",
+    route:"browse", pageClass:"classes-screen", kind:"class",
     items:data.classes,
     allCard:{href:"#catalogue",name:L.allBooks,sub:ur?"پوری لائبریری ایک جگہ":"The whole library in one place"},
     getLocalTotal:c=>(data.byClass?.get(c.id)||[]).length,
@@ -816,7 +829,7 @@ function renderCategories(){
   renderCardList({
     title:ur?"زمرے":"Categories",
     sub:ur?"موضوع کے لحاظ سے کتب دیکھیں":"Browse books by topic",
-    route:"categories", pageClass:"categories-page", kind:"category",
+    route:"browse", pageClass:"categories-page", kind:"category",
     items:data.categories,
     getLocalTotal:c=>(data.byCategory?.get(c.id)||[]).length,
     loadStats:loadCategoryStats, statsLabel:"category",
@@ -826,7 +839,7 @@ function renderCategories(){
 
 function renderCategory(id){
   const lang=currentLang(), L=t[lang], c=data.categories.find(x=>x.id===id);
-  if(!c)return navigate("categories");
+  if(!c)return navigate("browse",{by:"category"},{replace:true});
   const title=langName(c,lang);
   const books=data.byCategory?.get(id) || data.books.filter(b=>(b.categoryIds||[]).includes(id));
   const other=lang==="ur"?(c.nameEn||""):(c.name||"");
@@ -917,8 +930,8 @@ function renderSearch(q){
   if(!q){
     page.querySelectorAll(".sr-chip[data-q]").forEach(b=>b.onclick=()=>run(b.dataset.q));
     $("#srClearRecents")?.addEventListener("click",()=>{clearRecentSearches();renderSearch("");});
-    $("#srClasses").onclick=()=>navigate("classes");
-    $("#srCategories").onclick=()=>navigate("categories");
+    $("#srClasses").onclick=()=>navigate("browse",{by:"class"});
+    $("#srCategories").onclick=()=>navigate("browse",{by:"category"});
     $("#srAll").onclick=()=>navigate("catalogue");
     setTimeout(()=>{try{input.focus();}catch{}},60);
     return;
@@ -1716,9 +1729,8 @@ function render(){
   switch(r.route){
     case"home":renderHome();break;
     case"catalogue":renderClass(null,true);break;
-    case"classes":renderClasses();break;
+    case"browse":renderBrowse(r.params.by);break;
     case"class":renderClass(r.params.id);break;
-    case"categories":renderCategories();break;
     case"category":renderCategory(r.params.id);break;
     case"favorites":renderFavorites();break;
     case"search":renderSearch(r.params.q||"");break;
@@ -1740,7 +1752,7 @@ async function renderRouteOnce(){
   if(raw === lastRenderedRoute) return;
   lastRenderedRoute = raw;
   const routeName = raw.slice(1).split('?')[0];
-  const needsCompleteCatalogue = ['catalogue','classes','class','categories','category'].includes(routeName);
+  const needsCompleteCatalogue = ['catalogue','browse','classes','class','categories','category'].includes(routeName);
   if(routeName === "book" || routeName === "reader"){
     const bookId = readRoute().params.id;
     if(bookId && isArchiveId(bookId)){

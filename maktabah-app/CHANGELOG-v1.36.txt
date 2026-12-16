@@ -1,0 +1,17 @@
+Maktabah v1.36 — Browse tab, Home empty sections, Library download fix
+=======================================================================
+1. Home: search bar removed; a search button now sits in the header next to Favorites.
+2. Home: "Continue reading" and "Recently opened" always show. On a fresh install each has a
+   friendly empty state explaining what fills it; "Recently added" stays below them.
+3. Library: header download button opened Home (it navigated to a non-existent "dlmanager" route).
+   It now opens the Downloads (transfers) screen.
+4. Class + Category merged into one "Browse" tab (route #browse?by=class|category) with a
+   Class / Category switch at the top. Last choice is remembered. Old #classes / #categories
+   links map to Browse. Bottom bar now has 4 tabs: Home, Browse, Library, More.
+5. Android build fix: KRMultiWidget no longer uses the generated R class (it failed with
+   "package R does not exist" when the app package differs from the R namespace, which made CI
+   fall back to a build without Multi window). Resources are looked up by name instead.
+   Class lookups for MuReaderActivity / MuMultiActivity are now relative to the current package.
+6. App crashed on launch: the native Java files declared "package ak.maktabah.com" while the
+   repo workflow builds appId/namespace com.maktabah.kaif, so the manifest could not find
+   MainActivity. All native files and ci/build-apk.yml now use com.maktabah.kaif.

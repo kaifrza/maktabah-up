@@ -1,4 +1,4 @@
-package ak.maktabah.com;
+package com.maktabah.kaif;
 
 import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;

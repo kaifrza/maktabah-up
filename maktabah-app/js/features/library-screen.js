@@ -285,7 +285,7 @@ export function renderLibrary(d) {
     else badge.hidden = true;
     btn.setAttribute("aria-label", n ? `${T.dlTitle} (${T.dlActive(n)})` : failed ? `${T.dlTitle} (${T.dlFailed(failed)})` : T.dlTitle);
   }
-  $("#dlBtn").addEventListener("click", () => navigate("dlmanager"));
+  $("#dlBtn").addEventListener("click", () => navigate("transfers"));
   let dlTick = 0;
   const offDl = downloadManager.subscribe(() => { if (!dlTick) dlTick = setTimeout(() => { dlTick = 0; paintDl(); }, 400); });
   paintDl();

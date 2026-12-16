@@ -109,4 +109,3 @@ export function filterAndSort(items, { src = "all", query = "", sort = "date", p
     return (Number(b.date) || 0) - (Number(a.date) || 0);
   });
 }
-

@@ -1,4 +1,4 @@
-package ak.maktabah.com;
+package com.maktabah.kaif;
 
 import android.app.Activity;
 import android.content.ClipData;
@@ -908,7 +908,7 @@ public class MuReaderActivity extends Activity implements MuPdfView.Host, MuWebU
     }
 
     private boolean multiAvailable() {
-        try { Class.forName("ak.maktabah.com.MuMultiActivity"); return true; } catch (Throwable e) { return false; }
+        try { Class.forName(MuReaderActivity.class.getPackage().getName() + ".MuMultiActivity"); return true; } catch (Throwable e) { return false; }
     }
 
     private void showBookPicker() {

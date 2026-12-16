@@ -1,4 +1,4 @@
-package ak.maktabah.com;
+package com.maktabah.kaif;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
@@ -307,12 +307,6 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    public void onTrimMemory(int level) {
-        super.onTrimMemory(level);
-        MuBookPicker.trimMemory(level);
-    }
-
-    @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         webCutout(getWindow());
@@ -375,7 +369,7 @@ public class MainActivity extends BridgeActivity {
                 if (splashView != null && !splashDismissed) {
                     Insets sys = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
                     Insets nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
-                    splashView.setInsets(Math.max(0, sys.top), Math.max(0, nav.bottom));
+                    splashView.setInsets(sys.top, nav.bottom);
                 }
                 try {
                     pushKeyboardState(isKeyboardOpen(getWindow().getDecorView(), insets, kbThresholdPx));

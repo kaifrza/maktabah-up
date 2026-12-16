@@ -4,7 +4,7 @@
 // plugin call fails and the JS fallback in app.js keeps working.
 import { getNativePlugin } from "./download-manager.js";
 
-const ROUTES = new Set(["home","catalogue","classes","class","categories","category","favorites","search","more","downloads"]);
+const ROUTES = new Set(["home","catalogue","classes","browse","class","categories","category","favorites","search","more","downloads"]);
 let last = "", timer = 0, lastRoute = "", held = false;
 
 function cssVar(name){
